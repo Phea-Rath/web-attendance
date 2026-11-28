@@ -191,13 +191,13 @@ function LoginContent() {
       {/* Top Language / Theme Controls */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-transparent shadow-sm ring-1 ring-black/8 dark:ring-white/15">
+          <div className="flex h-20 w-20 items-center justify-center overflow-hidden ">
             <Image
-              src="/assets/logo-hr.png"
+              src="/assets/chomnenh-employer.png"
               alt="Chomnenh"
-              width={56}
-              height={56}
-              className="h-full w-full object-cover"
+              width={100}
+              height={100}
+              className="h-full w-full object-contain"
               priority
             />
           </div>
