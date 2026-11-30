@@ -88,7 +88,7 @@ export default function BranchMembersPage() {
         Array.from(selected),
         lang,
       );
-      toast.success("Branch members saved.");
+      toast.success(t("branchMembersSaved"));
       router.push("/branches");
     } catch (err) {
       toast.error(err instanceof ApiRejectedError ? err.message : String(err));
@@ -106,15 +106,15 @@ export default function BranchMembersPage() {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-1"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to {t("branches")}
+            {t("backToPage", { page: t("branches") })}
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {branch?.name ?? "Branch"} — {t("members")}
+            {branch?.name ?? t("branch")} — {t("members")}
           </h1>
         </div>
         <AppleButton onClick={handleSave} loading={saving} disabled={!isDirty}>
           <Save className="h-4 w-4" />
-          {isDirty ? `Save Changes (${selected.size})` : `Saved (${selected.size})`}
+          {isDirty ? t("saveChangesCount", { count: selected.size }) : t("savedCount", { count: selected.size })}
         </AppleButton>
       </div>
 
@@ -124,7 +124,7 @@ export default function BranchMembersPage() {
             <AppleInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search employees..."
+              placeholder={t("searchEmployees")}
               leftIcon={<Search className="h-4 w-4" />}
             />
           </div>
@@ -136,7 +136,7 @@ export default function BranchMembersPage() {
                 setSelected(new Set(employees.map((e) => e.employee.id)))
               }
             >
-              Select All
+              {t("selectAllMsg")}
             </AppleButton>
             <AppleButton
               variant="secondary"
@@ -164,7 +164,7 @@ export default function BranchMembersPage() {
               >
                 <div>
                   <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {item.profile?.name ?? "Employee"}
+                    {item.profile?.name ?? t("employee")}
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">
                     {item.employee.staffId ? `#${item.employee.staffId}` : item.profile?.phone ?? ""}

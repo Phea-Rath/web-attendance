@@ -224,7 +224,7 @@ export default function DashboardPage() {
   }, [t]);
 
   const adminName =
-    profile?.name ?? user?.displayName ?? user?.email?.split("@")[0] ?? "Admin";
+    profile?.name ?? user?.displayName ?? user?.email?.split("@")[0] ?? t("admin");
 
   const employeeById = useMemo(
     () => Object.fromEntries(employees.map((e) => [e.employee.id, e])),

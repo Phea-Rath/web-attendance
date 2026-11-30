@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { AppleButton } from "@/components/ui/AppleButton";
 import { AppleInput } from "@/components/ui/AppleInput";
+import { useI18n } from "@/providers/I18nProvider";
 
 export function ConfirmDialog({
   open,
@@ -11,11 +12,11 @@ export function ConfirmDialog({
   onConfirm,
   title,
   message,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   requirePassword = false,
-  passwordLabel = "Confirm with Password",
+  passwordLabel,
   loading = false,
 }: {
   open: boolean;
@@ -30,12 +31,13 @@ export function ConfirmDialog({
   passwordLabel?: string;
   loading?: boolean;
 }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const handleConfirm = async () => {
     if (requirePassword && !password.trim()) {
-      setError("Please enter your password to confirm.");
+      setError(t("enterPasswordToConfirm"));
       return;
     }
     setError(null);
@@ -64,14 +66,14 @@ export function ConfirmDialog({
             }}
             disabled={loading}
           >
-            {cancelLabel}
+            {cancelLabel ?? t("cancel")}
           </AppleButton>
           <AppleButton
             variant={destructive ? "danger" : "primary"}
             onClick={handleConfirm}
             loading={loading}
           >
-            {confirmLabel}
+            {confirmLabel ?? t("confirm")}
           </AppleButton>
         </>
       }
@@ -83,7 +85,7 @@ export function ConfirmDialog({
         {requirePassword && (
           <AppleInput
             type="password"
-            label={passwordLabel}
+            label={passwordLabel ?? t("confirmWithPassword")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"

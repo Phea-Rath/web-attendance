@@ -41,11 +41,11 @@ export default function FeedbackPage() {
     e.preventDefault();
     if (!user?.uid) return;
     if (trimmedLen < 10) {
-      toast.warning("Please provide at least 10 characters of feedback.");
+      toast.warning(t("feedbackMin10"));
       return;
     }
     if (trimmedLen > 500) {
-      toast.warning("Feedback must be 500 characters or fewer.");
+      toast.warning(t("feedbackMax500"));
       return;
     }
     setSubmitting(true);

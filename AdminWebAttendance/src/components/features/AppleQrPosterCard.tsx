@@ -121,7 +121,7 @@ export function AppleQrPosterCard({
                       type="button"
                       onClick={onCopyFirstRow}
                       className="rounded p-0.5 text-[#007aff] dark:text-[#0a84ff] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer print:hidden"
-                      title="Copy"
+                      title={t("copy")}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>

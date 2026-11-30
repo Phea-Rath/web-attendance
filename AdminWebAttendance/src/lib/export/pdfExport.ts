@@ -6,6 +6,7 @@ import {
   type ReportEmployeeSummary,
 } from "@/lib/domain/reports";
 import { toYmd } from "@/lib/utils/time";
+import { triggerBlobDownload } from "@/lib/utils/webShare";
 import type { AppLanguage } from "@/providers/I18nProvider";
 
 const COMPLEX_SCRIPT_REGEX =
@@ -429,6 +430,7 @@ function drawKeyValueRow(
 export interface CompanyReportPdfParams {
   companyName: string;
   periodLabel: string;
+  branchLabel?: string;
   summaries: ReportEmployeeSummary[];
   lang?: AppLanguage;
   companyLogoUrl?: string | null;
@@ -445,6 +447,7 @@ export async function buildCompanyReportPdfBlob(
   const {
     companyName,
     periodLabel,
+    branchLabel,
     summaries,
     lang = "en",
     companyLogoUrl,
@@ -470,67 +473,20 @@ export async function buildCompanyReportPdfBlob(
   employeesToRender.forEach((emp, empIdx) => {
     if (empIdx > 0) doc.addPage();
 
-    // 1. Top Left Company Brand & Logo
-    let leftCursorY = 30;
-    if (logoImg) {
-      const scale = Math.min(100 / logoImg.width, 30 / logoImg.height);
-      const drawW = Math.max(12, logoImg.width * scale);
-      const drawH = Math.max(12, logoImg.height * scale);
-      doc.addImage(logoImg.dataUrl, "PNG", margin, 22, drawW, drawH, undefined, "FAST");
-      leftCursorY = 22 + drawH + 12;
-    }
-
-    leftCursorY = drawShapedText(doc, companyName.toUpperCase(), margin, leftCursorY, {
-      fontSizePt: 10,
-      fontWeight: "700",
-      colorRgb: [28, 42, 57],
-      maxWidthPt: 290,
-    });
-
-    if (companyAddress?.trim()) {
-      leftCursorY = drawShapedText(doc, companyAddress.trim(), margin, leftCursorY + 1, {
-        fontSizePt: 8,
-        fontWeight: "400",
-        colorRgb: [71, 85, 105],
-        maxWidthPt: 290,
-      });
-    }
-
-    const contactParts = [
-      companyPhone ? `Tel: ${companyPhone}` : "",
-      companyCode ? `Code: ${companyCode}` : "",
-    ].filter(Boolean);
-    if (contactParts.length > 0) {
-      drawShapedText(doc, contactParts.join(" · "), margin, leftCursorY + 1, {
-        fontSizePt: 8,
-        fontWeight: "400",
-        colorRgb: [71, 85, 105],
-        maxWidthPt: 290,
-      });
-    }
-
-    // 2. Top Right Title & Period
-    const reportTitle = isKm ? "របាយការណ៍វត្តមាន" : "ATTENDANCE REPORT";
-    drawShapedText(doc, reportTitle, contentRight, 32, {
-      fontSizePt: 13.5,
-      fontWeight: "700",
-      colorRgb: [11, 57, 84],
-      maxWidthPt: 340,
-      align: "right",
-    });
-    drawShapedText(
-      doc,
-      isKm ? `កាលបរិច្ឆេទ៖ ${formattedPeriod}` : `For period: ${formattedPeriod}`,
+    // 1 & 2. Company Header Block
+    drawCompanyHeaderBlock(doc, {
+      logoImg,
+      companyName,
+      companyAddress,
+      companyPhone,
+      companyCode,
+      reportTitle: isKm ? "របាយការណ៍វត្តមាន" : "ATTENDANCE REPORT",
+      periodText: `${isKm ? `កាលបរិច្ឆេទ៖ ${formattedPeriod}` : `For period: ${formattedPeriod}`}${branchLabel ? ` · ${branchLabel}` : ""}`,
+      margin,
       contentRight,
-      44,
-      {
-        fontSizePt: 8.5,
-        fontWeight: "400",
-        colorRgb: [0, 119, 145],
-        maxWidthPt: 340,
-        align: "right",
-      },
-    );
+      brandMaxWidthPt: 290,
+      titleMaxWidthPt: 340,
+    });
 
     // 3. Right Side: EMPLOYEE DETAILS & ATTENDANCE SUMMARY Blocks
     const panelLeftX = Math.max(margin + 320, pageWidth - margin - 335);
@@ -589,6 +545,16 @@ export async function buildCompanyReportPdfBlob(
       isKm ? "តួនាទី" : "Position",
       emp.positionName || "--",
     );
+    if (emp.branchName && emp.branchName !== "--") {
+      rightY = drawKeyValueRow(
+        doc,
+        rightY,
+        panelLeftX,
+        contentRight,
+        isKm ? "សាខា" : "Branch",
+        emp.branchName,
+      );
+    }
 
     rightY += 6;
     drawShapedText(
@@ -817,7 +783,12 @@ export async function buildCompanyReportPdfBlob(
       };
     }
 
-    const pendingCells = new WeakMap<object, PendingCellDraw>();
+    const shapedHooks = createShapedTableHooks(doc, {
+      fallbackFontSize: 6.5,
+      fallbackPadding: 2.5,
+      getMaxWidthPt: (colIndex, isHeader) =>
+        colIndex === remarkColIndex ? 110 : isHeader ? 65 : 78,
+    });
 
     autoTable(doc, {
       startY: rightY + 8,
@@ -844,87 +815,8 @@ export async function buildCompanyReportPdfBlob(
         lineWidth: 0.5,
       },
       columnStyles: dynamicColStyles,
-      didParseCell(data) {
-        const rawText = Array.isArray(data.cell.text)
-          ? data.cell.text.join(" ")
-          : String(data.cell.raw ?? "");
-        if (!needsComplexTextShaping(rawText)) return;
-
-        const isHeader = data.section === "head";
-        const fontSizePt = Number(data.cell.styles.fontSize ?? 6.5);
-        const fontWeight: "400" | "700" =
-          isHeader || data.cell.styles.fontStyle === "bold" ? "700" : "400";
-        const maxWidthPt =
-          data.column.index === remarkColIndex ? 110 : isHeader ? 65 : 78;
-
-        const measured = measureShapedText({
-          text: rawText,
-          fontSizePt,
-          fontWeight,
-          maxWidthPt,
-        });
-
-        data.cell.styles.minCellHeight = Math.max(
-          data.cell.styles.minCellHeight ?? 0,
-          measured.heightPt + 4,
-        );
-
-        pendingCells.set(data.cell, {
-          lines: measured.lines,
-          fontSizePt,
-          fontWeight,
-          color: resolveCssColor(data.cell.styles.textColor),
-          align: resolveAlign(data.cell.styles.halign),
-          widthPt: measured.widthPt,
-          heightPt: measured.heightPt,
-          lineHeightPt: measured.lineHeightPt,
-        });
-
-        data.cell.text = [""];
-      },
-      didDrawCell(data) {
-        const pending = pendingCells.get(data.cell);
-        if (!pending) return;
-
-        const rendered = renderLinesToPng({
-          lines: pending.lines,
-          fontSizePt: pending.fontSizePt,
-          fontWeight: pending.fontWeight,
-          color: pending.color,
-          align: pending.align,
-          widthPt: pending.widthPt,
-          lineHeightPt: pending.lineHeightPt,
-        });
-        if (!rendered) return;
-
-        const padLeft =
-          typeof data.cell.padding === "function" ? data.cell.padding("left") : 3;
-        const padRight =
-          typeof data.cell.padding === "function" ? data.cell.padding("right") : 3;
-        const availW = Math.max(4, data.cell.width - padLeft - padRight);
-        const scaleDown = rendered.widthPt > availW ? availW / rendered.widthPt : 1;
-        const drawW = rendered.widthPt * scaleDown;
-        const drawH = rendered.heightPt * scaleDown;
-
-        const drawX =
-          pending.align === "center"
-            ? data.cell.x + (data.cell.width - drawW) / 2
-            : pending.align === "right"
-              ? data.cell.x + data.cell.width - padRight - drawW
-              : data.cell.x + padLeft;
-        const drawY = data.cell.y + Math.max(1, (data.cell.height - drawH) / 2);
-
-        doc.addImage(
-          rendered.dataUrl,
-          "PNG",
-          drawX,
-          drawY,
-          drawW,
-          drawH,
-          undefined,
-          "FAST",
-        );
-      },
+      didParseCell: shapedHooks.didParseCell,
+      didDrawCell: shapedHooks.didDrawCell,
     });
   });
 
@@ -947,12 +839,348 @@ export async function buildCompanyReportPdfBlob(
   return { blob, filename, file };
 }
 
+function drawCompanyHeaderBlock(
+  doc: jsPDF,
+  opts: {
+    logoImg: { dataUrl: string; width: number; height: number } | null;
+    companyName: string;
+    companyAddress?: string | null;
+    companyPhone?: string | null;
+    companyCode?: string | null;
+    reportTitle: string;
+    periodText: string;
+    margin: number;
+    contentRight: number;
+    brandMaxWidthPt: number;
+    titleMaxWidthPt: number;
+  },
+): number {
+  let leftCursorY = 30;
+  if (opts.logoImg) {
+    const scale = Math.min(100 / opts.logoImg.width, 30 / opts.logoImg.height);
+    const drawW = Math.max(12, opts.logoImg.width * scale);
+    const drawH = Math.max(12, opts.logoImg.height * scale);
+    doc.addImage(opts.logoImg.dataUrl, "PNG", opts.margin, 22, drawW, drawH, undefined, "FAST");
+    leftCursorY = 22 + drawH + 12;
+  }
+
+  leftCursorY = drawShapedText(doc, opts.companyName.toUpperCase(), opts.margin, leftCursorY, {
+    fontSizePt: 10,
+    fontWeight: "700",
+    colorRgb: [28, 42, 57],
+    maxWidthPt: opts.brandMaxWidthPt,
+  });
+  if (opts.companyAddress?.trim()) {
+    leftCursorY = drawShapedText(doc, opts.companyAddress.trim(), opts.margin, leftCursorY + 1, {
+      fontSizePt: 8,
+      fontWeight: "400",
+      colorRgb: [71, 85, 105],
+      maxWidthPt: opts.brandMaxWidthPt,
+    });
+  }
+  const contactParts = [
+    opts.companyPhone ? `Tel: ${opts.companyPhone}` : "",
+    opts.companyCode ? `Code: ${opts.companyCode}` : "",
+  ].filter(Boolean);
+  if (contactParts.length > 0) {
+    leftCursorY = drawShapedText(doc, contactParts.join(" · "), opts.margin, leftCursorY + 1, {
+      fontSizePt: 8,
+      fontWeight: "400",
+      colorRgb: [71, 85, 105],
+      maxWidthPt: opts.brandMaxWidthPt,
+    });
+  }
+
+  drawShapedText(doc, opts.reportTitle, opts.contentRight, 32, {
+    fontSizePt: 13.5,
+    fontWeight: "700",
+    colorRgb: [11, 57, 84],
+    maxWidthPt: opts.titleMaxWidthPt,
+    align: "right",
+  });
+  drawShapedText(doc, opts.periodText, opts.contentRight, 45, {
+    fontSizePt: 8.5,
+    fontWeight: "400",
+    colorRgb: [0, 119, 145],
+    maxWidthPt: opts.titleMaxWidthPt,
+    align: "right",
+  });
+
+  return leftCursorY;
+}
+
+function createShapedTableHooks(
+  doc: jsPDF,
+  opts: {
+    fallbackFontSize: number;
+    fallbackPadding: number;
+    getMaxWidthPt: (colIndex: number, isHeader: boolean) => number;
+    beforeParseCell?: Parameters<typeof autoTable>[1]["didParseCell"];
+  },
+) {
+  const pendingCells = new WeakMap<object, PendingCellDraw>();
+  const didParseCell: NonNullable<Parameters<typeof autoTable>[1]["didParseCell"]> = (data) => {
+    opts.beforeParseCell?.(data);
+    const rawText = Array.isArray(data.cell.text)
+      ? data.cell.text.join(" ")
+      : String(data.cell.raw ?? "");
+    if (!needsComplexTextShaping(rawText)) return;
+
+    const isHeader = data.section === "head";
+    const fontSizePt = Number(data.cell.styles.fontSize ?? opts.fallbackFontSize);
+    const fontWeight: "400" | "700" =
+      isHeader || data.cell.styles.fontStyle === "bold" ? "700" : "400";
+    const maxWidthPt = opts.getMaxWidthPt(data.column.index, isHeader);
+    const measured = measureShapedText({ text: rawText, fontSizePt, fontWeight, maxWidthPt });
+    data.cell.styles.minCellHeight = Math.max(
+      data.cell.styles.minCellHeight ?? 0,
+      measured.heightPt + opts.fallbackPadding * 1.5,
+    );
+    pendingCells.set(data.cell, {
+      lines: measured.lines,
+      fontSizePt,
+      fontWeight,
+      color: resolveCssColor(data.cell.styles.textColor, isHeader ? "#ffffff" : "#0f172a"),
+      align: resolveAlign(data.cell.styles.halign),
+      widthPt: measured.widthPt,
+      heightPt: measured.heightPt,
+      lineHeightPt: measured.lineHeightPt,
+    });
+    data.cell.text = [""];
+  };
+
+  const didDrawCell: NonNullable<Parameters<typeof autoTable>[1]["didDrawCell"]> = (data) => {
+    const pending = pendingCells.get(data.cell);
+    if (!pending) return;
+    const rendered = renderLinesToPng({
+      lines: pending.lines,
+      fontSizePt: pending.fontSizePt,
+      fontWeight: pending.fontWeight,
+      color: pending.color,
+      align: pending.align,
+      widthPt: pending.widthPt,
+      lineHeightPt: pending.lineHeightPt,
+    });
+    if (!rendered) return;
+    const padLeft =
+      typeof data.cell.padding === "function" ? data.cell.padding("left") : opts.fallbackPadding;
+    const padRight =
+      typeof data.cell.padding === "function" ? data.cell.padding("right") : opts.fallbackPadding;
+    const availW = Math.max(4, data.cell.width - padLeft - padRight);
+    const scaleDown = rendered.widthPt > availW ? availW / rendered.widthPt : 1;
+    const drawW = rendered.widthPt * scaleDown;
+    const drawH = rendered.heightPt * scaleDown;
+    const drawX =
+      pending.align === "center"
+        ? data.cell.x + (data.cell.width - drawW) / 2
+        : pending.align === "right"
+          ? data.cell.x + data.cell.width - padRight - drawW
+          : data.cell.x + padLeft;
+    const drawY = data.cell.y + Math.max(1, (data.cell.height - drawH) / 2);
+    doc.addImage(rendered.dataUrl, "PNG", drawX, drawY, drawW, drawH, undefined, "FAST");
+  };
+
+  return { didParseCell, didDrawCell };
+}
+
 export async function exportCompanyReportPdf(params: CompanyReportPdfParams) {
   const { blob, filename } = await buildCompanyReportPdfBlob(params);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  triggerBlobDownload(blob, filename);
+}
+
+/**
+ * Exports a concise Company-Wide Employee Attendance Summary PDF (one consolidated
+ * multi-employee summary table across all metrics + totals row) with Khmer shaping.
+ */
+export async function buildCompanySummaryPdfBlob(
+  params: CompanyReportPdfParams,
+): Promise<{ blob: Blob; filename: string; file: File }> {
+  const {
+    companyName,
+    periodLabel,
+    branchLabel,
+    summaries,
+    lang = "en",
+    companyLogoUrl,
+    companyAddress,
+    companyPhone,
+    companyCode,
+    startDate,
+    endDate,
+  } = params;
+
+  await ensurePdfFontsLoaded();
+  const logoImg = await loadLogoPng(companyLogoUrl);
+
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  const isKm = lang === "km";
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 24;
+  const contentRight = pageWidth - margin;
+  const formattedPeriod = formatHeaderPeriod(startDate, endDate, periodLabel);
+
+  const leftCursorY = drawCompanyHeaderBlock(doc, {
+    logoImg,
+    companyName,
+    companyAddress,
+    companyPhone,
+    companyCode,
+    reportTitle: isKm ? "របាយការណ៍សង្ខេបវត្តមាន" : "ATTENDANCE SUMMARY REPORT",
+    periodText: `${isKm ? `កាលបរិច្ឆេទ៖ ${formattedPeriod}` : `For period: ${formattedPeriod}`}${branchLabel ? ` · ${branchLabel}` : ""}`,
+    margin,
+    contentRight,
+    brandMaxWidthPt: 340,
+    titleMaxWidthPt: 380,
+  });
+
+  drawShapedText(
+    doc,
+    isKm ? `បុគ្គលិកសរុប៖ ${summaries.length} នាក់` : `Employees: ${summaries.length}`,
+    contentRight,
+    57,
+    {
+      fontSizePt: 8,
+      fontWeight: "700",
+      colorRgb: [71, 85, 105],
+      maxWidthPt: 220,
+      align: "right",
+    },
+  );
+
+  const headers = isKm
+    ? [
+        "#",
+        "បុគ្គលិក",
+        "អត្តលេខ",
+        "ផ្នែក",
+        "សាខា",
+        "ថ្ងៃធ្វើការ",
+        "វត្តមាន",
+        "យឺត",
+        "ចូលមុន",
+        "ចេញមុន",
+        "អវត្តមាន",
+        "ច្បាប់",
+        "ថែមម៉ោង",
+        "ម៉ោងធ្វើការ",
+        "ពិន្ទុ",
+      ]
+    : [
+        "#",
+        "Employee",
+        "Staff ID",
+        "Department",
+        "Branch",
+        "Work Days",
+        "Present",
+        "Late",
+        "Early In",
+        "D/E",
+        "Absent",
+        "Leave",
+        "OT (h)",
+        "Worked (h)",
+        "Rating",
+      ];
+
+  const totalWorkingDays = summaries.reduce((a, s) => a + s.workingDays, 0);
+  const totalPresent = summaries.reduce((a, s) => a + s.presentDays, 0);
+  const totalLate = summaries.reduce((a, s) => a + s.lateCount, 0);
+  const totalLateMin = summaries.reduce((a, s) => a + s.lateMinutes, 0);
+  const totalEarly = summaries.reduce((a, s) => a + s.earlyTimes, 0);
+  const totalEarlyMin = summaries.reduce((a, s) => a + s.earlyMinutes, 0);
+  const totalDe = summaries.reduce((a, s) => a + s.earlyOutCount, 0);
+  const totalDeMin = summaries.reduce((a, s) => a + s.earlyOutMinutes, 0);
+  const totalAbsent = summaries.reduce((a, s) => a + s.absentCount, 0);
+  const totalLeave = Math.round(summaries.reduce((a, s) => a + s.leaveCount, 0) * 1000) / 1000;
+  const totalOt = Math.round(summaries.reduce((a, s) => a + s.otHours, 0) * 100) / 100;
+  const totalWorked = Math.round(summaries.reduce((a, s) => a + s.totalWorkedHours, 0) * 100) / 100;
+
+  const body: RowInput[] = [
+    ...summaries.map((s, i) => [
+      i + 1,
+      s.name,
+      s.staffId || "-",
+      s.departmentName || "-",
+      s.branchName || "-",
+      s.workingDays,
+      `${s.presentDays} (${s.onTimeShiftCount}sh)`,
+      `${s.lateCount} (${s.lateMinutes}m)`,
+      `${s.earlyTimes} (${s.earlyMinutes}m)`,
+      `${s.earlyOutCount} (${s.earlyOutMinutes}m)`,
+      s.absentCount,
+      s.leaveCount,
+      s.otHours,
+      s.totalWorkedHours,
+      `${s.ratingStar.toFixed(1)} (${s.compliancePct}%)`,
+    ]),
+    [
+      { content: isKm ? "សរុប" : "TOTAL", colSpan: 5, styles: { fontStyle: "bold", halign: "right" } },
+      totalWorkingDays,
+      totalPresent,
+      `${totalLate} (${totalLateMin}m)`,
+      `${totalEarly} (${totalEarlyMin}m)`,
+      `${totalDe} (${totalDeMin}m)`,
+      totalAbsent,
+      totalLeave,
+      totalOt,
+      totalWorked,
+      "--",
+    ],
+  ];
+
+  const shapedHooks = createShapedTableHooks(doc, {
+    fallbackFontSize: 7.5,
+    fallbackPadding: 4,
+    getMaxWidthPt: (colIndex) =>
+      colIndex === 1 ? 96 : colIndex === 3 ? 66 : colIndex === 4 ? 62 : 56,
+    beforeParseCell(data) {
+      if (data.row.index === body.length - 1 && data.section === "body") {
+        data.cell.styles.fillColor = [241, 245, 249];
+        data.cell.styles.fontStyle = "bold";
+      }
+    },
+  });
+
+  autoTable(doc, {
+    startY: Math.max(82, leftCursorY + 14),
+    margin: { left: margin, right: margin, bottom: 24 },
+    head: [headers],
+    body,
+    theme: "grid",
+    styles: {
+      fontSize: 7.5,
+      cellPadding: 4,
+      valign: "middle",
+      halign: "center",
+      lineColor: [203, 213, 225],
+      lineWidth: 0.4,
+      textColor: [15, 23, 42],
+    },
+    headStyles: {
+      fillColor: [26, 43, 76],
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: 7.8,
+    },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { cellWidth: 22 },
+      1: { halign: "left", cellWidth: 96 },
+      3: { halign: "left", cellWidth: 66 },
+      4: { halign: "left", cellWidth: 62 },
+    },
+    didParseCell: shapedHooks.didParseCell,
+    didDrawCell: shapedHooks.didDrawCell,
+  });
+
+  const filename = buildSafeReportFilename(companyName, "Attendance_Summary.pdf");
+  const blob = doc.output("blob");
+  const file = new File([blob], filename, { type: "application/pdf" });
+  return { blob, filename, file };
+}
+
+export async function exportCompanySummaryPdf(params: CompanyReportPdfParams) {
+  const { blob, filename } = await buildCompanySummaryPdfBlob(params);
+  triggerBlobDownload(blob, filename);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  HQ_BRANCH_FILTER,
   calculateAbsentRecords,
   calculateEmployeeSummaries,
   effectiveDayShifts,
@@ -300,8 +301,8 @@ describe("reports & absent domain calculations", () => {
     expect(s.lateMinutes).toBe(24);
     expect(s.earlyTimes).toBe(1);
     expect(s.earlyMinutes).toBe(10);
-    // 0.5 (half-day) + 24 / 540 (Tuesday has no working_hour: its 9-hour shift)
-    expect(s.leaveCount).toBe(0.544);
+    // Approved leave requests only (0.5 half-day; unapproved late is not deducted).
+    expect(s.leaveCount).toBe(0.5);
     expect(s.otHours).toBe(1); // floor(90/60)
     expect(s.absentCount).toBe(0);
   });
@@ -486,13 +487,13 @@ describe("reports & absent domain calculations", () => {
     expect(s.lateMinutes).toBe(18);
     expect(s.earlyMinutes).toBe(0);
     expect(s.earlyOutMinutes).toBe(0);
-    // 18 unapproved late minutes over an 11-hour day.
-    expect(s.leaveCount).toBe(0.027);
+    // Unapproved late minutes are not deducted from leave days.
+    expect(s.leaveCount).toBe(0);
     // Late for the morning; the evening shift (after the scan out) is not covered.
     expect(s.onTimeShiftCount).toBe(0);
   });
 
-  describe("leave days from unapproved late / early-out (owner rules 2026-11-28)", () => {
+  describe("leave days (approved leaves only) & OT (approved requests only)", () => {
     // Monday 2026-06-01: 08:00 AM-12:00 PM and 01:00 PM-05:00 PM, no working_hour.
     const am = timeScheduleFromMap({ start_time: "08:00 AM", end_time: "12:00 PM" }, "t_am");
     const pm = timeScheduleFromMap({ start_time: "01:00 PM", end_time: "05:00 PM" }, "t_pm");
@@ -524,6 +525,7 @@ describe("reports & absent domain calculations", () => {
       holidays?: ReturnType<typeof holidayFromMap>[];
       attendanceRequests?: ReturnType<typeof attendanceRequestFromMap>[];
       requests?: ReturnType<typeof requestFromMap>[];
+      timeRangeDetails?: ReturnType<typeof timeRangeDetailFromMap>[];
     }) =>
       calculateEmployeeSummaries({
         startDate: at(0, 0),
@@ -533,7 +535,7 @@ describe("reports & absent domain calculations", () => {
         attendances: opts.attendances,
         requests: opts.requests ?? [],
         attendanceRequests: opts.attendanceRequests ?? [],
-        timeRangeDetails: [],
+        timeRangeDetails: opts.timeRangeDetails ?? [],
         dailySchedules: [daily],
         shifts: two,
         timeSchedules: [am, pm],
@@ -544,46 +546,19 @@ describe("reports & absent domain calculations", () => {
         now: new Date(2026, 5, 2, 10, 0, 0),
       })[0];
 
-    it("judges each late / early-out on its own from 10 minutes", () => {
-      // Late 6m in both shifts: 12 minutes in the day, but neither reaches 10.
+    it("does not deduct unapproved late or early-out minutes as leave days", () => {
       const s = run({
         attendances: [
-          scan("a1", "s_am", at(8, 6), at(12, 0)),
-          scan("a2", "s_pm", at(13, 6), at(17, 0)),
+          scan("a1", "s_am", at(8, 48), at(12, 0)),
+          scan("a2", "s_pm", at(13, 0), at(16, 30)),
         ],
       });
-      expect(s.lateMinutes).toBe(12);
-      expect(s.leaveCount).toBe(0);
-    });
-
-    it("divides by the day's real shift hours when there is no working_hour", () => {
-      // Late 48m: 48 / (4h + 4h = 480m) = 0.1 day.
-      const s = run({ attendances: [scan("a1", "s_am", at(8, 48), at(12, 0)), scan("a2", "s_pm", at(13, 0), at(17, 0))] });
-      expect(s.leaveCount).toBe(0.1);
-    });
-
-    it("measures one scan over both shifts: in vs first start, out vs last end", () => {
-      // In 08:00, out 04:30 PM: early-out 30 minutes against 5:00 PM.
-      const s = run({ attendances: [scan("a1", "s_am", at(8, 0), at(16, 30))] });
-      expect(s.earlyOutMinutes).toBe(30);
-      expect(s.leaveCount).toBe(0.063); // 30 / 480
-    });
-
-    it("does not deduct on a holiday", () => {
-      const holiday = holidayFromMap(
-        { company_id: "c1", holiday_name: "Royal Day", type: "holiday", start_date: at(0, 0), end_date: at(23, 0) },
-        "h1",
-      );
-      const s = run({
-        attendances: [scan("a1", "s_am", at(8, 48), at(12, 0))],
-        holidays: [holiday],
-      });
       expect(s.lateMinutes).toBe(48);
+      expect(s.earlyOutMinutes).toBe(30);
       expect(s.leaveCount).toBe(0);
     });
 
-    it("never counts more than one leave day in a day", () => {
-      // Approved leave for the morning (0.5) + late 300m in the afternoon.
+    it("counts approved half-day leave without adding unapproved late penalties", () => {
       const leave = requestFromMap(
         { employee_in_company_id: "eic1", type: "leave", status: "approved", start_date: at(0, 0), end_date: at(23, 0) },
         "r_leave",
@@ -593,7 +568,7 @@ describe("reports & absent domain calculations", () => {
         endDate: new Date(2026, 5, 1, 23, 59, 59),
         employees: [emp],
         profilesByUserId: { u1: profile },
-        attendances: [scan("a2", "s_pm", at(18, 0), at(18, 30))],
+        attendances: [scan("a2", "s_pm", at(14, 0), at(17, 0))],
         requests: [leave],
         leaveDetails: [leaveDetailFromMap({ request_id: "r_leave", day_name: "Monday", shift_ids: ["s_am"] }, "ld1")],
         timeRangeDetails: [],
@@ -606,27 +581,221 @@ describe("reports & absent domain calculations", () => {
         positions: [pos],
         now: new Date(2026, 5, 2, 10, 0, 0),
       })[0];
-      expect(s.lateMinutes).toBe(300);
-      expect(s.leaveCount).toBe(1);
+      expect(s.lateMinutes).toBe(60);
+      expect(s.leaveCount).toBe(0.5);
     });
 
-    it("waives only what was approved: in for late, out for early-out", () => {
-      const both = scan("a1", "s_am", at(8, 20), at(11, 40));
-      const approvedIn = attendanceRequestFromMap(
-        { company_id: "c1", attendance_id: "a1", check_type: "in", status: "approved" },
-        "ar1",
-      );
-      const s = run({ attendances: [both], attendanceRequests: [approvedIn] });
-      // Late 20 approved; early-out 20 still deducts: 20 / 480.
-      expect(s.leaveCount).toBe(0.042);
-    });
-
-    it("does not treat status_in on_time as an approval", () => {
-      // Scanner said on_time (judged on another shift), report finds 20m late.
+    it("ignores unapproved extra checkout stay when calculating OT", () => {
       const s = run({
-        attendances: [scan("a1", "s_am", at(8, 20), at(12, 0), { status_in: "on_time" })],
+        attendances: [
+          scan("a1", "s_am", at(8, 0), at(12, 0)),
+          scan("a2", "s_pm", at(13, 0), at(19, 30)), // 150m after 5:00 PM, no OT request
+        ],
       });
-      expect(s.leaveCount).toBe(0.042);
+      expect(s.otHours).toBe(0);
+      expect(s.dailyLogs[0].otHoursValue).toBe(0);
+    });
+
+    it("counts OT strictly from approved OT requests without adding checkout stay", () => {
+      const otReq = requestFromMap(
+        { employee_in_company_id: "eic1", type: "over_time", status: "approved", start_date: at(0, 0), end_date: at(23, 0) },
+        "r_ot_1h",
+      );
+      const otRange = timeRangeDetailFromMap(
+        { request_id: "r_ot_1h", day_name: "Mon", start_time: "05:00 PM", end_time: "06:00 PM" },
+        "tr_1h",
+      );
+      const s = run({
+        attendances: [
+          scan("a1", "s_am", at(8, 0), at(12, 0)),
+          scan("a2", "s_pm", at(13, 0), at(19, 30)),
+        ],
+        requests: [otReq],
+        timeRangeDetails: [otRange],
+      });
+      expect(s.otHours).toBe(1);
+      expect(s.dailyLogs[0].otHoursValue).toBe(1);
+    });
+
+    it("includes future-dated leaves, time_id shift_ids, created_at fallback, and OT-only days in dailyLogs", () => {
+      const futureDay = new Date(2026, 5, 5, 0, 0, 0); // Friday, after `now` (June 2)
+      const leaveByTimeId = requestFromMap(
+        { employee_in_company_id: "eic1", type: "leave", status: "approved", created_at: futureDay },
+        "r_leave_future",
+      );
+      const otNoScan = requestFromMap(
+        { employee_in_company_id: "eic1", type: "over_time", status: "approved", start_date: futureDay, end_date: futureDay },
+        "r_ot_noscan",
+      );
+      const s = calculateEmployeeSummaries({
+        startDate: at(0, 0),
+        endDate: new Date(2026, 5, 5, 23, 59, 59),
+        employees: [emp],
+        profilesByUserId: { u1: profile },
+        attendances: [],
+        requests: [leaveByTimeId, otNoScan],
+        leaveDetails: [leaveDetailFromMap({ request_id: "r_leave_future", day_name: "Fri", shift_ids: ["t_am"] }, "ld_tid")],
+        timeRangeDetails: [timeRangeDetailFromMap({ request_id: "r_ot_noscan", start_time: "06:00 PM", end_time: "08:00 PM" }, "tr_noscan")],
+        dailySchedules: [daily],
+        shifts: two,
+        timeSchedules: [am, pm],
+        holidays: [],
+        branches: [branch],
+        departments: [dept],
+        positions: [pos],
+        now: new Date(2026, 5, 2, 10, 0, 0),
+      })[0];
+      expect(s.leaveCount).toBe(0.5);
+      expect(s.otHours).toBe(2);
+      const futureLog = s.dailyLogs.find((l) => l.dateYmd === "2026-06-05");
+      expect(futureLog).toBeDefined();
+      expect(futureLog?.leaveDayValue).toBe(0.5);
+      expect(futureLog?.otHoursValue).toBe(2);
+    });
+  });
+
+  describe("multi-branch reports & policy A3 scoping", () => {
+    const mon = new Date(2026, 5, 1, 0, 0, 0);
+    const monEnd = new Date(2026, 5, 1, 23, 59, 59);
+    const now = new Date(2026, 5, 2, 10, 0, 0);
+
+    const b1 = branchFromMap({ company_id: "c1", name: "Phnom Penh", is_active: true }, "b1");
+    const b2 = branchFromMap({ company_id: "c1", name: "Siem Reap", is_active: true }, "b2");
+    const tCommon = timeScheduleFromMap({ start_time: "08:00 AM", end_time: "12:00 PM" }, "t_common");
+
+    const eBoth = employeeFromMap(
+      { company_id: "c1", user_id: "u1", staff_id: "E1", department_id: "d1", position_id: "p1", is_active: true },
+      "e_both",
+    );
+    const eB2Only = employeeFromMap(
+      { company_id: "c1", user_id: "u2", staff_id: "E2", department_id: "d1", position_id: "p1", is_active: true },
+      "e_b2",
+    );
+    const eHq = employeeFromMap(
+      { company_id: "c1", user_id: "u3", staff_id: "E3", department_id: "d1", position_id: "p1", is_active: true },
+      "e_hq",
+    );
+    const profilesByUserId = {
+      u1: profileFromMap({ user_id: "u1", name: "Bora" }, "u1"),
+      u2: profileFromMap({ user_id: "u2", name: "Dara" }, "u2"),
+      u3: profileFromMap({ user_id: "u3", name: "Sokha" }, "u3"),
+    };
+
+    const dailySchedules = [
+      dailyScheduleFromMap(
+        { company_id: "c1", employee_in_company_id: "e_both", day_name: "Monday", branch_id: "b1" },
+        "ds_b1",
+      ),
+      dailyScheduleFromMap(
+        { company_id: "c1", employee_in_company_id: "e_both", day_name: "Monday", branch_id: "b2" },
+        "ds_b2",
+      ),
+      dailyScheduleFromMap(
+        { company_id: "c1", employee_in_company_id: "e_b2", day_name: "Monday" },
+        "ds_b2_mem",
+      ),
+      dailyScheduleFromMap(
+        { company_id: "c1", employee_in_company_id: "e_hq", day_name: "Monday" },
+        "ds_hq",
+      ),
+    ];
+    const sharedShifts = [
+      shiftFromMap({ daily_id: "ds_b1", time_id: "t_common", branch_id: "b1" }, "sh_b1"),
+      shiftFromMap({ daily_id: "ds_b2", time_id: "t_common", branch_id: "b2" }, "sh_b2"),
+      shiftFromMap({ daily_id: "ds_b2_mem", time_id: "t_common" }, "sh_b2_mem"),
+      shiftFromMap({ daily_id: "ds_hq", time_id: "t_common" }, "sh_hq"),
+    ];
+    const attB1 = attendanceFromMap(
+      {
+        company_id: "c1",
+        employee_in_company_id: "e_both",
+        branch_id: "b1",
+        time_id: "t_common",
+        time_in: new Date(2026, 5, 1, 8, 12, 0),
+        time_out: new Date(2026, 5, 1, 12, 0, 0),
+        created_at: new Date(2026, 5, 1, 8, 12, 0),
+      },
+      "a_b1",
+    );
+    const attHq = attendanceFromMap(
+      {
+        company_id: "c1",
+        employee_in_company_id: "e_hq",
+        shift_id: "sh_hq",
+        time_id: "t_common",
+        time_in: new Date(2026, 5, 1, 8, 0, 0),
+        time_out: new Date(2026, 5, 1, 12, 0, 0),
+        created_at: new Date(2026, 5, 1, 8, 0, 0),
+      },
+      "a_hq",
+    );
+
+    const commonArgs = {
+      startDate: mon,
+      endDate: monEnd,
+      employees: [eBoth, eB2Only, eHq],
+      profilesByUserId,
+      attendances: [attB1, attHq],
+      requests: [],
+      timeRangeDetails: [],
+      dailySchedules,
+      shifts: sharedShifts,
+      timeSchedules: [tCommon],
+      holidays: [],
+      branches: [b1, b2],
+      branchMembersByBranch: { b1: ["e_both"], b2: ["e_both", "e_b2"] },
+      departments: [dept],
+      positions: [pos],
+      now,
+    };
+
+    it("prevents shared time_id scans across branches from waiving absences", () => {
+      const all = calculateEmployeeSummaries(commonArgs);
+      const bora = all.find((x) => x.employeeInCompanyId === "e_both");
+      expect(bora).toBeDefined();
+      expect(bora?.lateMinutes).toBe(12);
+      expect(bora?.scheduledShiftsCount).toBe(2);
+      // Scan at b1 only covers b1's shift, not b2's shift sharing time_id
+      expect(bora?.onTimeShiftCount).toBe(0);
+
+      const absents = calculateAbsentRecords({
+        date: new Date(2026, 5, 1, 12, 0, 0),
+        employees: [
+          { employee: eBoth, profile: profilesByUserId.u1 },
+          { employee: eB2Only, profile: profilesByUserId.u2 },
+          { employee: eHq, profile: profilesByUserId.u3 },
+        ],
+        attendances: [attB1, attHq],
+        requests: [],
+        dailySchedules,
+        shifts: sharedShifts,
+        timeSchedules: [tCommon],
+        holidays: [],
+        departments: [dept],
+        positions: [pos],
+        branches: [b1, b2],
+        branchMembersByBranch: { b1: ["e_both"], b2: ["e_both", "e_b2"] },
+      });
+      const boraAbsent = absents.find((x) => x.employee.id === "e_both");
+      expect(boraAbsent).toBeDefined();
+      expect(boraAbsent?.absentCount).toBe(1);
+      expect(boraAbsent?.missingSlots).toHaveLength(1);
+    });
+
+    it("filters summaries and absents by branchId and HQ_BRANCH_FILTER (Policy A3)", () => {
+      const b1Only = calculateEmployeeSummaries({ ...commonArgs, branchId: "b1" });
+      expect(b1Only.map((r) => r.employeeInCompanyId)).toEqual(["e_both"]);
+      expect(b1Only[0].lateMinutes).toBe(12);
+      expect(b1Only[0].absentCount).toBe(0);
+      expect(b1Only[0].branchName).toBe("Phnom Penh");
+
+      const b2Only = calculateEmployeeSummaries({ ...commonArgs, branchId: "b2" });
+      expect(b2Only.map((r) => r.employeeInCompanyId)).toEqual(["e_both", "e_b2"]);
+      expect(b2Only.find((r) => r.employeeInCompanyId === "e_both")?.absentCount).toBe(1);
+
+      const hqOnly = calculateEmployeeSummaries({ ...commonArgs, branchId: HQ_BRANCH_FILTER });
+      expect(hqOnly.map((r) => r.employeeInCompanyId)).toEqual(["e_hq"]);
+      expect(hqOnly[0].presentDays).toBe(1);
     });
   });
 });

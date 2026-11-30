@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   type ConfirmationResult,
   type User,
@@ -28,7 +28,7 @@ import {
   where,
 } from "firebase/firestore";
 import { auth, db, googleProvider, appleProvider } from "@/lib/firebase/config";
-import { callFunction } from "@/lib/api/client";
+import { ApiRejectedError, callFunction } from "@/lib/api/client";
 import { formatPhoneCambodia } from "@/lib/utils/time";
 import {
   type Profile,
@@ -400,13 +400,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await syncUserData(cred.user);
   }, [syncUserData]);
 
+  // One live reCAPTCHA per container: each send (and every "Resend code")
+  // frees the previous widget instead of leaving it behind on the page.
+  const recaptchaByContainer = useRef<Record<string, RecaptchaVerifier>>({});
+
   const sendPhoneOtp = useCallback(async (phone: string, containerId: string) => {
     const formatted = formatPhoneCambodia(phone);
+    const previous = recaptchaByContainer.current[containerId];
+    if (previous) {
+      try {
+        previous.clear();
+      } catch {
+        // Its element may be gone (page left and opened again): nothing to clear.
+      }
+      delete recaptchaByContainer.current[containerId];
+    }
     const verifier = new RecaptchaVerifier(auth, containerId, { size: "invisible" });
+    recaptchaByContainer.current[containerId] = verifier;
     try {
       return await signInWithPhoneNumber(auth, formatted, verifier);
     } catch (err) {
       verifier.clear();
+      delete recaptchaByContainer.current[containerId];
       throw err;
     }
   }, []);
@@ -429,18 +444,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ) => {
       const cred = await confirmation.confirm(code.trim());
       const formatted = formatPhoneCambodia(phone);
-      await callFunction("registerPhoneUserAdmin", {
-        body: {
-          phoneNumber: formatted,
-          password,
-          name: name.trim(),
-          uid: cred.user.uid,
-          user_id: cred.user.uid,
-          role: "admin",
-        },
-        includeAuth: true,
-        lang,
-      });
+      try {
+        await callFunction("registerPhoneUserAdmin", {
+          body: {
+            phoneNumber: formatted,
+            password,
+            name: name.trim(),
+            uid: cred.user.uid,
+            user_id: cred.user.uid,
+            role: "admin",
+          },
+          includeAuth: true,
+          lang,
+        });
+      } catch (err) {
+        // The SMS sign-in already happened: leave no half-made session
+        // (e.g. the phone belongs to an employee account, 409).
+        await firebaseSignOut(auth).catch(() => {});
+        throw err;
+      }
       await updateProfile(cred.user, { displayName: name.trim() }).catch(() => {});
       await syncUserData(cred.user, { name: name.trim(), phone: formatted });
     },
@@ -467,8 +489,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           includeAuth: true,
           lang,
         });
-      } catch {
-        // Fallback matching Flutter AuthPhoneController when account isn't in credential table yet
+      } catch (err) {
+        // Only an account that does not exist yet (404) is set up instead;
+        // any other refusal (wrong account type, expired session) stands.
+        if (!(err instanceof ApiRejectedError) || err.statusCode !== 404) {
+          await firebaseSignOut(auth).catch(() => {});
+          throw err;
+        }
         await callFunction("registerPhoneUserAdmin", {
           body: {
             phoneNumber: formatted,

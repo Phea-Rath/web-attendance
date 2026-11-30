@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils/time";
+import { useI18n } from "@/providers/I18nProvider";
 
 export function ModalSheet({
   open,
@@ -21,6 +22,7 @@ export function ModalSheet({
   footer?: React.ReactNode;
   maxWidth?: string;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -60,7 +62,7 @@ export function ModalSheet({
               type="button"
               onClick={onClose}
               className="rounded-xl p-1.5 text-[var(--text-secondary)] hover:bg-black/5 hover:text-[var(--text-primary)] dark:hover:bg-white/10"
-              aria-label="Close modal"
+              aria-label={t("closeModal")}
             >
               <X className="h-4 w-4" />
             </button>

@@ -6,8 +6,10 @@ import {
   Award,
   BarChart3,
   Calendar,
+  ChevronDown,
   Download,
   FileSpreadsheet,
+  FileText,
   Printer,
   RefreshCw,
   Share2,
@@ -38,18 +40,23 @@ import {
   fetchTimeSchedules,
 } from "@/lib/firebase/repositories/schedule";
 import { fetchDepartments, fetchHolidays, fetchPositions } from "@/lib/firebase/repositories/org";
+import { fetchAllCompanyBranchMembers } from "@/lib/firebase/repositories/branch";
 import {
   buildDailyStatusTrend,
   calculateEmployeeSummaries,
+  HQ_BRANCH_FILTER,
   type ReportEmployeeSummary,
 } from "@/lib/domain/reports";
 import {
   exportCompanyReportExcel,
+  exportCompanySummaryExcel,
 } from "@/lib/export/excelExport";
 import {
   buildCompanyReportPdfBlob,
+  buildCompanySummaryPdfBlob,
   ensurePdfFontsLoaded,
   exportCompanyReportPdf,
+  exportCompanySummaryPdf,
 } from "@/lib/export/pdfExport";
 import { tryNativeShare } from "@/lib/utils/webShare";
 import { formatDateDisplay, isSameDay, toYmd } from "@/lib/utils/time";
@@ -120,6 +127,7 @@ export default function ReportsPage() {
   );
   const [customEnd, setCustomEnd] = useState(() => toYmd(new Date()));
   const [departmentFilter, setDepartmentFilter] = useState("");
+  const [branchFilter, setBranchFilter] = useState("");
   const [employeeFilter, setEmployeeFilter] = useState("");
   const [viewTab, setViewTab] = useState<
     "overview" | "summary" | "requests" | "details" | "top"
@@ -129,11 +137,27 @@ export default function ReportsPage() {
 
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [summaryMenuOpen, setSummaryMenuOpen] = useState(false);
   const [shareData, setShareData] = useState<SharePayloadData | null>(null);
-  const [summaries, setSummaries] = useState<ReportEmployeeSummary[]>([]);
   const [employees, setEmployees] = useState<EmployeeWithProfile[]>([]);
   const [departments, setDepartments] = useState<Array<{ id: string; name?: string | null }>>([]);
   const [allRequests, setAllRequests] = useState<RequestItem[]>([]);
+  const [rawDataset, setRawDataset] = useState<{
+    emps: EmployeeWithProfile[];
+    atts: Awaited<ReturnType<typeof fetchAttendancesByCompanyDateRange>>;
+    attReqs: Awaited<ReturnType<typeof fetchAttendanceRequestsByCompany>>;
+    dailies: Awaited<ReturnType<typeof fetchDailySchedulesForCompany>>;
+    shifts: Awaited<ReturnType<typeof fetchShiftsForDailies>>;
+    timeSlots: Awaited<ReturnType<typeof fetchTimeSchedules>>;
+    holidays: Awaited<ReturnType<typeof fetchHolidays>>;
+    depts: Awaited<ReturnType<typeof fetchDepartments>>;
+    positions: Awaited<ReturnType<typeof fetchPositions>>;
+    overrides: Awaited<ReturnType<typeof fetchScheduleOverrides>>;
+    requests: RequestItem[];
+    timeRangeDetails: Awaited<ReturnType<typeof fetchTimeRangeDetailsForRequests>>;
+    leaveDetails: Awaited<ReturnType<typeof fetchLeaveDetailsForRequests>>;
+    branchMembersByBranch: Record<string, string[]>;
+  } | null>(null);
 
   const range = useMemo(
     () => resolvePeriodDates(period, customStart, customEnd),
@@ -145,18 +169,29 @@ export default function ReportsPage() {
     if (!companyId) return;
     setLoading(true);
     try {
-      const [emps, atts, attReqs, dailies, timeSlots, holidays, depts, positions, overrides] =
-        await Promise.all([
-          fetchEmployeesWithProfiles(companyId),
-          fetchAttendancesByCompanyDateRange(companyId, range.start, range.end),
-          fetchAttendanceRequestsByCompany(companyId),
-          fetchDailySchedulesForCompany(companyId),
-          fetchTimeSchedules(),
-          fetchHolidays(companyId),
-          fetchDepartments(),
-          fetchPositions(),
-          fetchScheduleOverrides(companyId, toYmd(range.start), toYmd(range.end)),
-        ]);
+      const [
+        emps,
+        atts,
+        attReqs,
+        dailies,
+        timeSlots,
+        holidays,
+        depts,
+        positions,
+        overrides,
+        branchMembersByBranch,
+      ] = await Promise.all([
+        fetchEmployeesWithProfiles(companyId),
+        fetchAttendancesByCompanyDateRange(companyId, range.start, range.end),
+        fetchAttendanceRequestsByCompany(companyId),
+        fetchDailySchedulesForCompany(companyId),
+        fetchTimeSchedules(),
+        fetchHolidays(companyId),
+        fetchDepartments(),
+        fetchPositions(),
+        fetchScheduleOverrides(companyId, toYmd(range.start), toYmd(range.end)),
+        fetchAllCompanyBranchMembers(companyId),
+      ]);
 
       const empIds = emps.map((e) => e.employee.id);
       const [shifts, requests] = await Promise.all([
@@ -169,37 +204,25 @@ export default function ReportsPage() {
         fetchLeaveDetailsForRequests(reqIds),
       ]);
 
-      const profilesByUserId: Record<string, NonNullable<EmployeeWithProfile["profile"]>> = {};
-      emps.forEach((e) => {
-        if (e.employee.userId && e.profile) {
-          profilesByUserId[e.employee.userId] = e.profile;
-        }
-      });
-
-      const computed = calculateEmployeeSummaries({
-        startDate: range.start,
-        endDate: range.end,
-        employees: emps.map((e) => e.employee),
-        profilesByUserId,
-        attendances: atts,
-        requests,
-        leaveDetails,
-        attendanceRequests: attReqs,
-        timeRangeDetails,
-        dailySchedules: dailies,
-        shifts,
-        timeSchedules: timeSlots,
-        holidays,
-        branches,
-        departments: depts,
-        positions,
-        scheduleOverrides: overrides,
-      });
-
       setEmployees(emps);
       setDepartments(depts);
       setAllRequests(requests);
-      setSummaries(computed);
+      setRawDataset({
+        emps,
+        atts,
+        attReqs,
+        dailies,
+        shifts,
+        timeSlots,
+        holidays,
+        depts,
+        positions,
+        overrides,
+        requests,
+        timeRangeDetails,
+        leaveDetails,
+        branchMembersByBranch,
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -218,15 +241,60 @@ export default function ReportsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCompany?.id, range.start.getTime(), range.end.getTime()]);
 
+  const summaries = useMemo(() => {
+    if (!rawDataset) return [];
+    const profilesByUserId: Record<string, NonNullable<EmployeeWithProfile["profile"]>> = {};
+    rawDataset.emps.forEach((e) => {
+      if (e.employee.userId && e.profile) {
+        profilesByUserId[e.employee.userId] = e.profile;
+      }
+    });
+    return calculateEmployeeSummaries({
+      startDate: range.start,
+      endDate: range.end,
+      employees: rawDataset.emps.map((e) => e.employee),
+      profilesByUserId,
+      attendances: rawDataset.atts,
+      requests: rawDataset.requests,
+      leaveDetails: rawDataset.leaveDetails,
+      attendanceRequests: rawDataset.attReqs,
+      timeRangeDetails: rawDataset.timeRangeDetails,
+      dailySchedules: rawDataset.dailies,
+      shifts: rawDataset.shifts,
+      timeSchedules: rawDataset.timeSlots,
+      holidays: rawDataset.holidays,
+      branches,
+      branchMembersByBranch: rawDataset.branchMembersByBranch,
+      branchId: branchFilter || null,
+      departments: rawDataset.depts,
+      positions: rawDataset.positions,
+      scheduleOverrides: rawDataset.overrides,
+    });
+  }, [rawDataset, branches, branchFilter, range.start, range.end]);
+
+  const branchEmployeeIds = useMemo(
+    () => new Set(summaries.map((s) => s.employeeInCompanyId)),
+    [summaries],
+  );
+
+  const branchLabel = useMemo(() => {
+    if (!branchFilter) return undefined;
+    if (branchFilter === HQ_BRANCH_FILTER) return t("mainHq");
+    return branches.find((b) => b.id === branchFilter)?.name;
+  }, [branchFilter, branches, t]);
+
   const empMap = useMemo(
     () => Object.fromEntries(employees.map((e) => [e.employee.id, e])),
     [employees],
   );
 
   const visibleEmployees = useMemo(() => {
-    if (!departmentFilter) return employees;
-    return employees.filter((e) => e.employee.departmentId === departmentFilter);
-  }, [employees, departmentFilter]);
+    return employees.filter((e) => {
+      if (branchFilter && !branchEmployeeIds.has(e.employee.id)) return false;
+      if (departmentFilter && e.employee.departmentId !== departmentFilter) return false;
+      return true;
+    });
+  }, [employees, branchFilter, branchEmployeeIds, departmentFilter]);
 
   const filteredSummaries = useMemo(() => {
     return summaries.filter((s) => {
@@ -241,6 +309,9 @@ export default function ReportsPage() {
 
   const filteredRequests = useMemo(() => {
     return allRequests.filter((r) => {
+      if (branchFilter && (!r.employeeInCompanyId || !branchEmployeeIds.has(r.employeeInCompanyId))) {
+        return false;
+      }
       if (employeeFilter && r.employeeInCompanyId !== employeeFilter) return false;
       if (departmentFilter) {
         const emp = r.employeeInCompanyId ? empMap[r.employeeInCompanyId] : undefined;
@@ -259,6 +330,8 @@ export default function ReportsPage() {
     });
   }, [
     allRequests,
+    branchFilter,
+    branchEmployeeIds,
     employeeFilter,
     departmentFilter,
     empMap,
@@ -269,6 +342,9 @@ export default function ReportsPage() {
 
   const requestOverview = useMemo(() => {
     const scoped = allRequests.filter((r) => {
+      if (branchFilter && (!r.employeeInCompanyId || !branchEmployeeIds.has(r.employeeInCompanyId))) {
+        return false;
+      }
       if (employeeFilter && r.employeeInCompanyId !== employeeFilter) return false;
       if (departmentFilter) {
         const emp = r.employeeInCompanyId ? empMap[r.employeeInCompanyId] : undefined;
@@ -287,7 +363,7 @@ export default function ReportsPage() {
       pending: scoped.filter((r) => r.status.toLowerCase() === "pending").length,
       rejected: scoped.filter((r) => r.status.toLowerCase() === "rejected").length,
     };
-  }, [allRequests, employeeFilter, departmentFilter, empMap, range]);
+  }, [allRequests, branchFilter, branchEmployeeIds, employeeFilter, departmentFilter, empMap, range]);
 
   const totals = useMemo(() => {
     return filteredSummaries.reduce(
@@ -343,6 +419,7 @@ export default function ReportsPage() {
       await exportCompanyReportExcel({
         companyName: activeCompany?.name ?? t("company"),
         periodLabel,
+        branchLabel,
         summaries: filteredSummaries,
       });
       toast.success(t("excelDownloaded"));
@@ -357,13 +434,16 @@ export default function ReportsPage() {
     setExporting(true);
     try {
       const companyName = activeCompany?.name ?? t("company");
-      const { blob, filename, file } = await buildCompanyReportPdfBlob({
+      const pdfBuilder =
+        viewTab === "summary" ? buildCompanySummaryPdfBlob : buildCompanyReportPdfBlob;
+      const { blob, filename, file } = await pdfBuilder({
         companyName,
         companyLogoUrl: activeCompany?.logo,
         companyAddress: activeCompany?.address,
         companyPhone: activeCompany?.phone,
         companyCode: activeCompany?.code,
         periodLabel,
+        branchLabel,
         startDate: range.start,
         endDate: range.end,
         summaries: filteredSummaries,
@@ -371,14 +451,14 @@ export default function ReportsPage() {
       });
 
       const summaryText = [
-        `${t("period")}: ${periodLabel}`,
+        `${t("period")}: ${periodLabel}${branchLabel ? ` (${branchLabel})` : ""}`,
         `${t("employees")}: ${filteredSummaries.length}`,
         `${t("workingDays")}: ${totals.workingDays} · ${t("present")}: ${totals.present}`,
         `${t("late")}: ${totals.late} (${totals.lateMin}m) · ${t("absent")}: ${totals.absent} · ${t("leave")}: ${totals.leave} · ${t("overtime")}: ${totals.otHours}h`,
       ].join("\n");
 
       const nativeOutcome = await tryNativeShare({
-        title: `${companyName} — ${t("reports")}`,
+        title: `${companyName} — ${viewTab === "summary" ? t("employeeSummary") : t("reports")}`,
         text: summaryText,
         file,
       });
@@ -391,14 +471,57 @@ export default function ReportsPage() {
           blob,
           fileName: filename,
           secondaryAction: {
-            label: t("shareExcelFile"),
+            label: viewTab === "summary" ? t("summaryExcel") : t("shareExcelFile"),
             icon: "excel",
-            onClick: handleExportExcel,
+            onClick: viewTab === "summary" ? handleExportSummaryExcel : handleExportExcel,
           },
         });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("excelShareFailed"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportSummaryPdf = async () => {
+    setSummaryMenuOpen(false);
+    setExporting(true);
+    try {
+      await exportCompanySummaryPdf({
+        companyName: activeCompany?.name ?? t("company"),
+        companyLogoUrl: activeCompany?.logo,
+        companyAddress: activeCompany?.address,
+        companyPhone: activeCompany?.phone,
+        companyCode: activeCompany?.code,
+        periodLabel,
+        branchLabel,
+        startDate: range.start,
+        endDate: range.end,
+        summaries: filteredSummaries,
+        lang,
+      });
+      toast.success(t("pdfDownloaded"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("pdfExportFailed"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportSummaryExcel = async () => {
+    setSummaryMenuOpen(false);
+    setExporting(true);
+    try {
+      await exportCompanySummaryExcel({
+        companyName: activeCompany?.name ?? t("company"),
+        periodLabel,
+        branchLabel,
+        summaries: filteredSummaries,
+      });
+      toast.success(t("excelDownloaded"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("excelExportFailed"));
     } finally {
       setExporting(false);
     }
@@ -414,6 +537,7 @@ export default function ReportsPage() {
         companyPhone: activeCompany?.phone,
         companyCode: activeCompany?.code,
         periodLabel,
+        branchLabel,
         startDate: range.start,
         endDate: range.end,
         summaries: filteredSummaries,
@@ -480,7 +604,7 @@ export default function ReportsPage() {
             {t("reports")} &amp; Analytics
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            {activeCompany?.name} · {periodLabel}
+            {activeCompany?.name}{branchLabel ? ` · ${branchLabel}` : ""} · {periodLabel}
           </p>
         </div>
 
@@ -516,6 +640,44 @@ export default function ReportsPage() {
             <Download className="h-3.5 w-3.5" />
             {t("exportPdf")}
           </AppleButton>
+          {/* <div className="relative">
+            <AppleButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setSummaryMenuOpen((prev) => !prev)}
+              loading={exporting}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              {t("exportSummary")}
+              <ChevronDown className="h-3.5 w-3.5" />
+            </AppleButton>
+            {summaryMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setSummaryMenuOpen(false)}
+                />
+                <div className="glass-panel absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-2xl border apple-hairline p-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => void handleExportSummaryPdf()}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#C6A033]" />
+                    {t("summaryPdf")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportSummaryExcel()}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-[#007aff]" />
+                    {t("summaryExcel")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
           <AppleButton
             variant="secondary"
             size="sm"
@@ -523,7 +685,7 @@ export default function ReportsPage() {
           >
             <Printer className="h-3.5 w-3.5" />
             {t("printReport")}
-          </AppleButton>
+          </AppleButton> */}
         </div>
       </div>
 
@@ -571,7 +733,26 @@ export default function ReportsPage() {
           </>
         )}
 
-        <div className={period === "Custom" ? "md:col-span-2" : "md:col-span-4"}>
+        <div className={period === "Custom" ? "md:col-span-2" : "md:col-span-3"}>
+          <AppleSelect
+            label={t("branches")}
+            value={branchFilter}
+            onChange={(e) => {
+              setBranchFilter(e.target.value);
+              setEmployeeFilter("");
+            }}
+          >
+            <option value="">{t("allBranchesAndHq")}</option>
+            <option value={HQ_BRANCH_FILTER}>{t("mainHq")}</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </AppleSelect>
+        </div>
+
+        <div className={period === "Custom" ? "md:col-span-2" : "md:col-span-3"}>
           <AppleSelect
             label={t("department")}
             value={departmentFilter}
@@ -589,7 +770,7 @@ export default function ReportsPage() {
           </AppleSelect>
         </div>
 
-        <div className={period === "Custom" ? "md:col-span-3" : "md:col-span-5"}>
+        <div className={period === "Custom" ? "md:col-span-3" : "md:col-span-3"}>
           <AppleSelect
             label={t("employee")}
             value={employeeFilter}
@@ -833,12 +1014,40 @@ export default function ReportsPage() {
           </div>
         </div>
       ) : viewTab === "summary" ? (
-        <GlassCard padding="none" className="overflow-hidden">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">
+              {t("employeeSummary")} ({filteredSummaries.length})
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <AppleButton
+                variant="secondary"
+                size="sm"
+                onClick={handleExportSummaryExcel}
+                loading={exporting}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                {t("summaryExcel")}
+              </AppleButton>
+              <AppleButton
+                variant="gold"
+                size="sm"
+                onClick={handleExportSummaryPdf}
+                loading={exporting}
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t("summaryPdf")}
+              </AppleButton>
+            </div>
+          </div>
+
+          <GlassCard padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b apple-hairline bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
                   <th className="px-4 py-3 font-semibold">{t("employee")}</th>
+                  <th className="px-3 py-3 font-semibold">{t("branches")}</th>
                   <th className="px-3 py-3 font-semibold">{t("repWorkDays")}</th>
                   <th className="px-3 py-3 font-semibold">{t("present")}</th>
                   <th className="px-3 py-3 font-semibold">{t("late")}</th>
@@ -858,6 +1067,7 @@ export default function ReportsPage() {
                       <p className="font-semibold text-[var(--text-primary)]">{s.name}</p>
                       <p className="text-[10px] text-[var(--text-secondary)]">{s.departmentName}</p>
                     </td>
+                    <td className="px-3 py-3 text-[var(--text-secondary)]">{s.branchName || "--"}</td>
                     <td className="px-3 py-3">{s.workingDays}</td>
                     <td className="px-3 py-3 text-[#34c759] font-semibold">
                       {s.presentDays} ({s.onTimeShiftCount}sh)
@@ -892,6 +1102,7 @@ export default function ReportsPage() {
             </table>
           </div>
         </GlassCard>
+        </div>
       ) : viewTab === "requests" ? (
         <div className="space-y-4">
           <GlassCard padding="sm" className="grid gap-3 sm:grid-cols-2">

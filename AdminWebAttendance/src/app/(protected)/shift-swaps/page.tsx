@@ -37,10 +37,11 @@ function formatShiftParty(party?: ShiftSwapParty | null, lang: "en" | "km" = "en
 
 export default function ShiftSwapsPage() {
   const toast = useToast();
-  const { activeCompany } = useCompany();
+  const { activeCompany, branches } = useCompany();
   const { lang, t } = useI18n();
 
   const [tab, setTab] = useState<"waiting" | "approved">("waiting");
+  const [branchFilter, setBranchFilter] = useState("");
   const [waitingItems, setWaitingItems] = useState<ShiftSwap[]>([]);
   const [approvedItems, setApprovedItems] = useState<ShiftSwap[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,10 +100,10 @@ export default function ShiftSwapsPage() {
       });
       toast.success(
         decision === "approve"
-          ? "Shift swap approved."
+          ? t("swapApproved")
           : decision === "reject"
-            ? "Shift swap rejected."
-            : "Approved swap cancelled.",
+            ? t("swapRejected")
+            : t("swapCancelled"),
       );
       setModalTarget(null);
     } catch (err) {
@@ -118,7 +119,13 @@ export default function ShiftSwapsPage() {
     }
   };
 
-  const visible = tab === "waiting" ? waitingItems : approvedItems;
+  const branchMap = Object.fromEntries(branches.map((b) => [b.id, b.name]));
+  const rawVisible = tab === "waiting" ? waitingItems : approvedItems;
+  const visible = branchFilter
+    ? rawVisible.filter((s) =>
+        branchFilter === "__hq__" ? !s.branchId : s.branchId === branchFilter,
+      )
+    : rawVisible;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -128,18 +135,35 @@ export default function ShiftSwapsPage() {
             {t("shiftSwaps")}
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Review employee shift swap and shift cover agreements for final manager approval.
+            {t("swapSubtitle")}
           </p>
         </div>
 
-        <SegmentedControl
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "waiting", label: "Waiting", count: waitingItems.length },
-            { value: "approved", label: t("approved"), count: approvedItems.length },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2.5">
+          {branches.length > 0 && (
+            <select
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+              className="h-9 rounded-xl border apple-hairline bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
+            >
+              <option value="">{t("allBranches")}</option>
+              <option value="__hq__">{t("companyHqDefault")}</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <SegmentedControl
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "waiting", label: t("waiting"), count: waitingItems.length },
+              { value: "approved", label: t("approved"), count: approvedItems.length },
+            ]}
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -149,11 +173,11 @@ export default function ShiftSwapsPage() {
       ) : visible.length === 0 ? (
         <EmptyState
           icon={<ArrowLeftRight className="h-6 w-6" />}
-          title="No Shift Swap Requests"
+          title={t("swapNone")}
           subtitle={
             tab === "waiting"
-              ? "Employee shift swaps and covers awaiting review will appear here."
-              : "No active approved shift swaps found."
+              ? t("swapNoneWaiting")
+              : t("swapNoneApproved")
           }
         />
       ) : (
@@ -170,19 +194,26 @@ export default function ShiftSwapsPage() {
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C6A033]/15 text-[#C6A033]">
                         <Icon className="h-4 w-4" />
                       </div>
-                      <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
-                        {isSwap
-                          ? `${swap.requesterName} ↔ ${swap.targetName} swap shifts`
-                          : `${swap.targetName} covers ${swap.requesterName}`}
-                      </h2>
+                      <div className="min-w-0">
+                        <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
+                          {isSwap
+                            ? t("swapTitleSwap", { a: swap.requesterName, b: swap.targetName })
+                            : t("swapTitleCover", { a: swap.requesterName, b: swap.targetName })}
+                        </h2>
+                        {swap.branchId && branchMap[swap.branchId] && (
+                          <span className="mt-0.5 inline-block text-[11px] font-medium text-[#C6A033]">
+                            {branchMap[swap.branchId]}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <StatusBadge
                       label={
                         swap.status === "pending_owner"
-                          ? "Needs Approval"
+                          ? t("needsApproval")
                           : swap.status === "pending_target"
-                            ? `Waiting ${swap.targetName}`
-                            : "Approved"
+                            ? t("waitingFor", { name: swap.targetName })
+                            : t("approved")
                       }
                       tone={
                         swap.status === "pending_owner"
@@ -196,28 +227,28 @@ export default function ShiftSwapsPage() {
 
                   <div className="space-y-1.5 rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3 text-xs">
                     <p>
-                      <span className="text-[var(--text-secondary)]">Shift: </span>
+                      <span className="text-[var(--text-secondary)]">{t("shiftLabel")} </span>
                       <span className="font-semibold text-[var(--text-primary)]">
                         {formatShiftParty(swap.requesterShift, lang)}
                       </span>
                     </p>
                     {isSwap && (
                       <p>
-                        <span className="text-[var(--text-secondary)]">For: </span>
+                        <span className="text-[var(--text-secondary)]">{t("forLabel")} </span>
                         <span className="font-semibold text-[var(--text-primary)]">
                           {formatShiftParty(swap.targetShift, lang)}
                         </span>
                       </p>
                     )}
                     <p>
-                      <span className="text-[var(--text-secondary)]">Dates: </span>
+                      <span className="text-[var(--text-secondary)]">{t("datesLabel2")} </span>
                       <span className="font-medium tabular-nums text-[var(--text-primary)]">
                         {swap.dates.join(", ") || "--"}
                       </span>
                     </p>
                     {swap.reason && (
                       <p className="pt-1 text-[var(--text-secondary)]">
-                        <span className="font-semibold text-[var(--text-primary)]">Reason: </span>
+                        <span className="font-semibold text-[var(--text-primary)]">{t("reasonLabel")} </span>
                         {swap.reason}
                       </p>
                     )}
@@ -261,7 +292,7 @@ export default function ShiftSwapsPage() {
                         setModalTarget({ swap, decision: "cancel" });
                       }}
                     >
-                      Cancel Swap
+                      {t("cancelSwap")}
                     </AppleButton>
                   )}
                 </div>
@@ -276,8 +307,8 @@ export default function ShiftSwapsPage() {
         onClose={() => setModalTarget(null)}
         title={
           modalTarget?.decision === "reject"
-            ? "Reject this request?"
-            : "Cancel this approved swap?"
+            ? t("rejectRequestQ")
+            : t("cancelSwapQ")
         }
         footer={
           <>
@@ -292,16 +323,16 @@ export default function ShiftSwapsPage() {
                 void executeDecision(modalTarget.swap, modalTarget.decision, note.trim())
               }
             >
-              Confirm
+              {t("confirm")}
             </AppleButton>
           </>
         }
       >
         <AppleTextarea
-          label="Note (optional)"
+          label={t("noteOptional")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Add an optional explanation..."
+          placeholder={t("optionalExplanation")}
           rows={3}
         />
       </ModalSheet>

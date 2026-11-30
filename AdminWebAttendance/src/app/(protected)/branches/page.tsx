@@ -47,7 +47,7 @@ export default function BranchesPage() {
   const [address, setAddress] = useState("");
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
-  const [distance, setDistance] = useState("50");
+  const [distance, setDistance] = useState("100");
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
@@ -84,7 +84,7 @@ export default function BranchesPage() {
     setAddress("");
     setLat("");
     setLng("");
-    setDistance("50");
+    setDistance("100");
     setModalOpen(true);
   };
 
@@ -94,7 +94,7 @@ export default function BranchesPage() {
     setAddress(b.address ?? "");
     setLat(b.lat !== null && b.lat !== undefined ? String(b.lat) : "");
     setLng(b.lng !== null && b.lng !== undefined ? String(b.lng) : "");
-    setDistance(b.distance ? String(b.distance) : "50");
+    setDistance(b.distance ? String(b.distance) : "100");
     setModalOpen(true);
   };
 
@@ -144,8 +144,8 @@ export default function BranchesPage() {
         return;
       }
     }
-    const parsedDist = distance.trim() ? Number(distance) : 50;
-    if (!Number.isFinite(parsedDist) || parsedDist < 5 || parsedDist > 50000) {
+    const parsedDist = distance.trim() ? Number(distance) : 100;
+    if (!Number.isFinite(parsedDist) || parsedDist < 10 || parsedDist > 5000) {
       toast.warning(t("radiusRange"));
       return;
     }
@@ -188,15 +188,21 @@ export default function BranchesPage() {
     }
   };
 
-  return (
+    return (
     <div className="space-y-6">
+      {(() => {
+        const activeBranchesCount = branches.filter((b) => b.isActive).length;
+        const usedBranchSlots = activeBranchesCount + 1;
+        const atBranchLimit = usedBranchSlots >= branchLimit;
+        return (
+          <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             {t("branches")}
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            {t("branchSubtitle", { count: branches.length, limit: branchLimit })}
+            {t("branchSubtitle", { count: usedBranchSlots, limit: branchLimit })}
           </p>
         </div>
 
@@ -204,7 +210,7 @@ export default function BranchesPage() {
           <AppleButton variant="secondary" size="sm" onClick={load} loading={loading}>
             <RefreshCw className="h-3.5 w-3.5" />
           </AppleButton>
-          <AppleButton onClick={openCreate}>
+          <AppleButton onClick={openCreate} disabled={atBranchLimit}>
             <Plus className="h-4 w-4" />
             {t("addBranch")}
           </AppleButton>
@@ -219,10 +225,13 @@ export default function BranchesPage() {
           </span>
         </div>
         <StatusBadge
-          label={t("activeOfLimit", { count: branches.filter((b) => b.isActive).length, limit: branchLimit })}
-          tone={branches.filter((b) => b.isActive).length >= branchLimit ? "orange" : "blue"}
+          label={t("activeOfLimit", { count: usedBranchSlots, limit: branchLimit })}
+          tone={atBranchLimit ? "orange" : "blue"}
         />
       </GlassCard>
+          </>
+        );
+      })()}
 
       {loading ? (
         <div className="flex justify-center py-16">

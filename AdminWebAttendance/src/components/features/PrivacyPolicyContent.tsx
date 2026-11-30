@@ -3,8 +3,14 @@
 import React from "react";
 import { Mail, MapPin, ShieldCheck } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { useI18n } from "@/providers/I18nProvider";
+import {
+  PrivacyIntroKm,
+  PrivacySummaryKm,
+  SECTIONS_KM,
+} from "@/components/features/privacyPolicyKm";
 
-interface PolicySection {
+export interface PolicySection {
   id: string;
   number: string;
   title: string;
@@ -483,6 +489,9 @@ const SECTIONS: PolicySection[] = [
 ];
 
 export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean }) {
+  const { lang, t } = useI18n();
+  const km = lang === "km";
+  const sections = km ? SECTIONS_KM : SECTIONS;
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
@@ -495,8 +504,12 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
       <div className="space-y-2 border-b apple-hairline pb-4">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#007aff]">
           <ShieldCheck className="h-4 w-4" />
-          Privacy Notice · Last updated September 02, 2026
+          {t("privacyLastUpdated")}
         </div>
+        {km ? (
+          <PrivacyIntroKm />
+        ) : (
+          <>
         <p>
           This Privacy Notice for <strong className="text-[var(--text-primary)]">Chomnenh Technology</strong>{" "}
           (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;), describes how and why we might
@@ -523,11 +536,16 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
           </a>
           . If you do not agree with our policies and practices, please do not use our Services.
         </p>
+          </>
+        )}
       </div>
 
       {/* Summary of Key Points */}
       <div className="space-y-2 rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-4">
-        <h2 className="text-sm font-bold text-[var(--text-primary)]">SUMMARY OF KEY POINTS</h2>
+        <h2 className="text-sm font-bold text-[var(--text-primary)]">{t("summaryKeyPoints")}</h2>
+        {km ? (
+          <PrivacySummaryKm />
+        ) : (
         <p>
           <strong className="text-[var(--text-primary)]">Personal Information:</strong> Processed
           depending on how you interact with Chomnenh HR.{" "}
@@ -542,13 +560,14 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
           </a>
           .
         </p>
+        )}
       </div>
 
       {/* Interactive Table of Contents */}
       <div className="space-y-2">
-        <h2 className="text-sm font-bold text-[var(--text-primary)]">TABLE OF CONTENTS</h2>
+        <h2 className="text-sm font-bold text-[var(--text-primary)]">{t("tableOfContents")}</h2>
         <div className="grid gap-1.5 sm:grid-cols-2">
-          {SECTIONS.map((sec) => (
+          {sections.map((sec) => (
             <button
               key={sec.id}
               type="button"
@@ -566,7 +585,7 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
 
       {/* Sections 1 - 12 */}
       <div className="space-y-5 pt-1">
-        {SECTIONS.map((sec) => (
+        {sections.map((sec) => (
           <section key={sec.id} id={sec.id} className="scroll-mt-24 space-y-2 border-t apple-hairline pt-4">
             <h3 className="text-sm font-bold text-[var(--text-primary)] sm:text-base">
               {sec.number}. {sec.title}

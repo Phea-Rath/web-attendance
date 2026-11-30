@@ -25,6 +25,8 @@ import {
   toYmd,
 } from "@/lib/utils/time";
 
+export const HQ_BRANCH_FILTER = "__hq__";
+
 export interface ReportShiftCell {
   checkInText: string;
   checkOutText: string;
@@ -42,6 +44,7 @@ export interface ReportDailyLog {
   statusOut: string;
   statusLabel: "Present" | "Absent" | "Leave" | "OOO" | "Holiday";
   branchName: string;
+  branchIds?: Array<string | null>;
   earlyInMinutes: number;
   lateMinutes: number;
   earlyOutMinutes: number;
@@ -60,6 +63,8 @@ export interface ReportEmployeeSummary {
   staffId: string;
   departmentName: string;
   positionName: string;
+  branchName?: string;
+  branchIds?: string[];
   startWorkDate?: Date | null;
   endWorkDate?: Date | null;
   workingDays: number;
@@ -89,6 +94,8 @@ export interface AbsentEmployeeRecord {
   profile: Profile | null;
   departmentName: string;
   positionName: string;
+  branchName?: string;
+  branchIds?: Array<string | null>;
   scheduledSlots: TimeSchedule[];
   missingSlots?: TimeSchedule[];
   leaveSlots?: TimeSchedule[];
@@ -156,12 +163,13 @@ export function isDateWithinEmploymentBounds(emp: Employee, date: Date): boolean
 }
 
 function dateCoversRequest(req: RequestItem, date: Date): boolean {
-  if (!req.startDate) return false;
+  const startRef = req.startDate ?? req.createdAt;
+  if (!startRef) return false;
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const s = new Date(
-    req.startDate.getFullYear(),
-    req.startDate.getMonth(),
-    req.startDate.getDate(),
+    startRef.getFullYear(),
+    startRef.getMonth(),
+    startRef.getDate(),
   );
   const e = req.endDate
     ? new Date(req.endDate.getFullYear(), req.endDate.getMonth(), req.endDate.getDate())
@@ -207,16 +215,185 @@ export function dayWorkingMinutes(
   return shiftMinutes > 0 ? shiftMinutes : 8 * 60;
 }
 
+function normalizeBranchId(id?: string | null): string | null {
+  const trimmed = id?.trim();
+  return trimmed ? trimmed : null;
+}
+
+function resolveShiftBranchId(
+  sh: Shift,
+  dailyBranchById: Record<string, string | null>,
+): string | null {
+  return (
+    normalizeBranchId(sh.branchId) ??
+    (sh.dailyId ? dailyBranchById[sh.dailyId] ?? null : null)
+  );
+}
+
+function formatBranchLabels(
+  ids: Array<string | null>,
+  branchMap: Record<string, string>,
+  hasCompanyBranches: boolean,
+): string {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const id of ids) {
+    const key = id ?? "__hq__";
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (id) {
+      labels.push(branchMap[id] ?? id);
+    } else if (hasCompanyBranches) {
+      labels.push("Main HQ");
+    }
+  }
+  return labels.length > 0 ? labels.join(", ") : "--";
+}
+
+function buildBranchContext(params: {
+  branches?: Branch[];
+  branchMembersByBranch?: Record<string, string[]>;
+  dailySchedules: DailySchedule[];
+  shifts: Shift[];
+  attendances: Attendance[];
+  scheduleOverrides?: ScheduleOverride[];
+  branchId?: string | null;
+}) {
+  const {
+    branches = [],
+    branchMembersByBranch,
+    dailySchedules,
+    shifts,
+    attendances,
+    scheduleOverrides = [],
+    branchId,
+  } = params;
+  const activeFilter = branchId?.trim() || "";
+  const branchMap = Object.fromEntries(branches.map((b) => [b.id, b.name]));
+  const dailyBranchById: Record<string, string | null> = {};
+  dailySchedules.forEach((d) => {
+    dailyBranchById[d.id] = normalizeBranchId(d.branchId);
+  });
+
+  const membersByEmp: Record<string, Set<string>> = {};
+  if (branchMembersByBranch) {
+    Object.entries(branchMembersByBranch).forEach(([bId, eicIds]) => {
+      eicIds.forEach((eid) => {
+        if (!eid) return;
+        (membersByEmp[eid] ??= new Set()).add(bId);
+      });
+    });
+  }
+
+  const dailyById = Object.fromEntries(dailySchedules.map((d) => [d.id, d]));
+  const shiftById = Object.fromEntries(shifts.map((s) => [s.id, s]));
+  const empExplicitBranches: Record<string, Set<string>> = {};
+  const empHasUnassignedShift: Record<string, boolean> = {};
+
+  shifts.forEach((sh) => {
+    const d = sh.dailyId ? dailyById[sh.dailyId] : undefined;
+    const eid = d?.employeeInCompanyId;
+    if (!eid) return;
+    const b = resolveShiftBranchId(sh, dailyBranchById);
+    if (b) {
+      (empExplicitBranches[eid] ??= new Set()).add(b);
+    } else {
+      empHasUnassignedShift[eid] = true;
+    }
+  });
+
+  scheduleOverrides.forEach((ov) => {
+    const eid = ov.employeeInCompanyId;
+    if (!eid) return;
+    ov.add.forEach((a) => {
+      const sh = shiftById[a.shiftId];
+      const b = normalizeBranchId(a.branchId) ?? (sh ? resolveShiftBranchId(sh, dailyBranchById) : null);
+      if (b) {
+        (empExplicitBranches[eid] ??= new Set()).add(b);
+      }
+    });
+  });
+
+  const empAttBranches: Record<string, Set<string | null>> = {};
+  attendances.forEach((a) => {
+    if (!a.employeeInCompanyId) return;
+    (empAttBranches[a.employeeInCompanyId] ??= new Set()).add(
+      normalizeBranchId(a.branchId),
+    );
+  });
+
+  const isLegacySingleBranchOnly = (eid: string, targetBranch: string): boolean => {
+    const mems = membersByEmp[eid];
+    return Boolean(
+      mems &&
+        mems.size === 1 &&
+        mems.has(targetBranch) &&
+        (empExplicitBranches[eid]?.size ?? 0) === 0 &&
+        !empAttBranches[eid]?.has(null),
+    );
+  };
+
+  const isEligibleEmployee = (eid: string): boolean => {
+    if (!activeFilter) return true;
+    const mems = membersByEmp[eid];
+    if (activeFilter === HQ_BRANCH_FILTER) {
+      if (empAttBranches[eid]?.has(null)) return true;
+      if (!mems || mems.size === 0) return true;
+      if (mems.size === 1 && (empExplicitBranches[eid]?.size ?? 0) === 0) {
+        return false;
+      }
+      return Boolean(empHasUnassignedShift[eid]);
+    }
+    return Boolean(
+      mems?.has(activeFilter) ||
+        empExplicitBranches[eid]?.has(activeFilter) ||
+        empAttBranches[eid]?.has(activeFilter),
+    );
+  };
+
+  const shiftMatches = (eid: string, sh: Shift): boolean => {
+    if (!activeFilter) return true;
+    const shB = resolveShiftBranchId(sh, dailyBranchById);
+    if (activeFilter === HQ_BRANCH_FILTER) return !shB;
+    if (shB === activeFilter) return true;
+    if (!shB && isLegacySingleBranchOnly(eid, activeFilter)) return true;
+    return false;
+  };
+
+  const attMatches = (att: Attendance): boolean => {
+    if (!activeFilter) return true;
+    const attB = normalizeBranchId(att.branchId);
+    if (activeFilter === HQ_BRANCH_FILTER) return !attB;
+    return attB === activeFilter;
+  };
+
+  return {
+    activeFilter,
+    hasCompanyBranches: branches.length > 0,
+    branchMap,
+    dailyBranchById,
+    membersByEmp,
+    isEligibleEmployee,
+    shiftMatches,
+    attMatches,
+  };
+}
+
 /** The day's shifts a single scan covers (in before the shift ends, out after it starts). */
 function coveredByScan(
   dayAtts: Attendance[],
   dayShifts: Shift[],
   timeMap: Record<string, TimeSchedule>,
+  dailyBranchById: Record<string, string | null> = {},
 ): Shift[] {
   const att = dayAtts.length === 1 ? dayAtts[0] : undefined;
   if (!att?.timeIn || !att.timeOut) return [];
   const { timeIn, timeOut } = att;
+  const attBranch = normalizeBranchId(att.branchId);
   return dayShifts.filter((sh) => {
+    const shBranch = resolveShiftBranchId(sh, dailyBranchById);
+    if (!attBranch && shBranch) return false;
+    if (attBranch && shBranch && shBranch !== attBranch) return false;
     const { schedStart, schedEnd } = resolveScheduledBounds(
       sh.timeId ? timeMap[sh.timeId] : undefined,
       timeIn,
@@ -455,6 +632,10 @@ export function calculateEmployeeSummaries(params: {
   positions: Position[];
   /** Approved shift swaps (schedule_overrides) in the period. */
   scheduleOverrides?: ScheduleOverride[];
+  /** Branch members keyed by branchId (ADR-001 / Policy A3). */
+  branchMembersByBranch?: Record<string, string[]>;
+  /** Optional branch filter: ""/null = All, HQ_BRANCH_FILTER = HQ, or branchId. */
+  branchId?: string | null;
   now?: Date;
 }): ReportEmployeeSummary[] {
   const {
@@ -475,8 +656,20 @@ export function calculateEmployeeSummaries(params: {
     departments,
     positions,
     scheduleOverrides = [],
+    branchMembersByBranch,
+    branchId,
     now = new Date(),
   } = params;
+
+  const branchCtx = buildBranchContext({
+    branches,
+    branchMembersByBranch,
+    dailySchedules,
+    shifts,
+    attendances,
+    scheduleOverrides,
+    branchId,
+  });
 
   const overridesByKey = indexScheduleOverrides(scheduleOverrides);
   const shiftById = Object.fromEntries(shifts.map((s) => [s.id, s]));
@@ -488,7 +681,7 @@ export function calculateEmployeeSummaries(params: {
   );
 
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-  const branchMap = Object.fromEntries(branches.map((b) => [b.id, b.name]));
+  const { branchMap, dailyBranchById } = branchCtx;
   const deptMap = Object.fromEntries(departments.map((d) => [d.id, d.name ?? ""]));
   const posMap = Object.fromEntries(positions.map((p) => [p.id, p.name ?? ""]));
   const timeMap = Object.fromEntries(timeSchedules.map((t) => [t.id, t]));
@@ -525,10 +718,12 @@ export function calculateEmployeeSummaries(params: {
   const allDays = enumerateDates(startDate, endDate);
 
   return employees
-    .filter((e) => !e.isDeleted)
+    .filter((e) => !e.isDeleted && branchCtx.isEligibleEmployee(e.id))
     .map((emp) => {
       const profile = emp.userId ? profilesByUserId[emp.userId] : undefined;
-      const empAtts = attendances.filter((a) => a.employeeInCompanyId === emp.id);
+      const empAtts = attendances.filter(
+        (a) => a.employeeInCompanyId === emp.id && branchCtx.attMatches(a),
+      );
       const empReqs = requests.filter(
         (r) =>
           r.employeeInCompanyId === emp.id &&
@@ -537,6 +732,9 @@ export function calculateEmployeeSummaries(params: {
       const empDailies = dailySchedules.filter(
         (d) => d.employeeInCompanyId === emp.id,
       );
+      const observedBranchIds = new Set<string | null>();
+      branchCtx.membersByEmp[emp.id]?.forEach((b) => observedBranchIds.add(b));
+      empAtts.forEach((a) => observedBranchIds.add(normalizeBranchId(a.branchId)));
 
       let workingDays = 0;
       let scheduledShiftsCount = 0;
@@ -571,23 +769,34 @@ export function calculateEmployeeSummaries(params: {
         );
         const dayHoliday = Boolean(matchedHoliday);
 
-        const daySchedule = empDailies.find(
+        const matchingDailies = empDailies.filter(
           (d) => d.dayName?.toLowerCase() === dayName.toLowerCase(),
         );
+        const baseShifts = matchingDailies.flatMap((d) => shiftsByDaily[d.id] ?? []);
         const override = overridesByKey[`${emp.id}_${dayYmd}`];
         // In start-time order, as the admin app does: shift 1 is the earliest.
         const dayShifts = sortShiftsByStart(
           effectiveDayShifts(
-            daySchedule ? shiftsByDaily[daySchedule.id] ?? [] : [],
+            baseShifts,
             override,
             shiftById,
-          ),
+          ).filter((sh) => branchCtx.shiftMatches(emp.id, sh)),
           timeMap,
           day,
         );
-        // A day whose shifts were all given away has no working hours left.
+        dayShifts.forEach((sh) => {
+          const sb = resolveShiftBranchId(sh, dailyBranchById);
+          if (sb) observedBranchIds.add(sb);
+        });
+        // A day whose shifts were all given away (or filtered out) has no working hours left.
+        const totalMatchingHours = matchingDailies.reduce(
+          (acc, d) => acc + (d.workingHour ?? 0),
+          0,
+        );
         const dayWorkingHour =
-          override && dayShifts.length === 0 ? 0 : daySchedule?.workingHour ?? 0;
+          dayShifts.length > 0 || (!override && !branchCtx.activeFilter)
+            ? totalMatchingHours
+            : 0;
         const coveringNotes = (override?.add ?? [])
           .map((a) => a.forEmployeeInCompanyId && nameByEic[a.forEmployeeInCompanyId])
           .filter(Boolean)
@@ -637,16 +846,18 @@ export function calculateEmployeeSummaries(params: {
         const leaveNotes: string[] = [];
         for (const lr of leaveReqs) {
           if (lr.employeeReason?.trim()) leaveNotes.push(lr.employeeReason.trim());
-          const dayDetails = (leaveDetailsByReq[lr.id] ?? []).filter(
-            (ld) => !ld.dayName || ld.dayName.toLowerCase() === dayName.toLowerCase(),
+          const allDetails = leaveDetailsByReq[lr.id] ?? [];
+          const matchedDetails = allDetails.filter(
+            (ld) => !ld.dayName?.trim() || ld.dayName.trim().toLowerCase() === dayName.toLowerCase(),
           );
+          const dayDetails = matchedDetails.length > 0 ? matchedDetails : allDetails;
           if (dayDetails.length > 0) {
             for (const ld of dayDetails) {
               const sIds = ld.shiftIds ?? [];
               if (sIds.length > 0 && dayShifts.length > 0) {
                 for (const sId of sIds) {
-                  let matchIdx = dayShifts.findIndex((s) => s.id === sId);
-                  if (matchIdx === -1) {
+                  let matchIdx = dayShifts.findIndex((s) => s.id === sId || s.timeId === sId);
+                  if (matchIdx === -1 && !shiftById[sId]) {
                     const lower = sId.toLowerCase();
                     if (lower.includes("morning") || lower.includes("am")) matchIdx = 0;
                     else if (lower.includes("afternoon") || lower.includes("pm"))
@@ -675,9 +886,11 @@ export function calculateEmployeeSummaries(params: {
         const otNotes: string[] = [];
         for (const ot of otReqs) {
           if (ot.employeeReason?.trim()) otNotes.push(ot.employeeReason.trim());
-          const ranges = (timeRangesByReq[ot.id] ?? []).filter(
-            (tr) => !tr.dayName || tr.dayName.toLowerCase() === dayName.toLowerCase(),
+          const allRanges = timeRangesByReq[ot.id] ?? [];
+          const dayMatched = allRanges.filter(
+            (tr) => !tr.dayName?.trim() || tr.dayName.trim().toLowerCase() === dayName.toLowerCase(),
           );
+          const ranges = dayMatched.length > 0 ? dayMatched : allRanges;
           for (const tr of ranges) {
             dayOtMin += minutesBetweenTimes(tr.startTime, tr.endTime, day);
           }
@@ -695,8 +908,6 @@ export function calculateEmployeeSummaries(params: {
         let dayLateMin = 0;
         let dayEarlyMin = 0;
         let dayDepartEarlyMin = 0;
-        let dayUnapprovedLateMin = 0;
-        let dayUnapprovedDepartEarlyMin = 0;
         let dayWorkedMin = 0;
         let dayAbsentValue = 0;
         const shiftCells: ReportShiftCell[] = [];
@@ -708,11 +919,39 @@ export function calculateEmployeeSummaries(params: {
           const unassigned = [...dayAtts];
 
           if (dayShifts.length > 0) {
+            // Pass 1: exact shiftId
             dayShifts.forEach((sh, idx) => {
               const foundIdx = unassigned.findIndex(
+                (a) => Boolean(a.shiftId && a.shiftId === sh.id),
+              );
+              if (foundIdx >= 0) {
+                slotToAtt.set(idx, unassigned[foundIdx]);
+                unassigned.splice(foundIdx, 1);
+              }
+            });
+
+            // Pass 2: timeId + exact branch match (prevents cross-branch collision on shared time_id)
+            dayShifts.forEach((sh, idx) => {
+              if (slotToAtt.has(idx)) return;
+              const shBranch = resolveShiftBranchId(sh, dailyBranchById);
+              const foundIdx = unassigned.findIndex(
                 (a) =>
-                  (a.shiftId && a.shiftId === sh.id) ||
-                  (a.timeId && a.timeId === sh.timeId),
+                  Boolean(a.timeId && a.timeId === sh.timeId) &&
+                  normalizeBranchId(a.branchId) === shBranch,
+              );
+              if (foundIdx >= 0) {
+                slotToAtt.set(idx, unassigned[foundIdx]);
+                unassigned.splice(foundIdx, 1);
+              }
+            });
+
+            // Pass 3: legacy timeId fallback on unassigned shift when no other shift owns att.branchId
+            dayShifts.forEach((sh, idx) => {
+              if (slotToAtt.has(idx)) return;
+              const shBranch = resolveShiftBranchId(sh, dailyBranchById);
+              if (shBranch !== null) return;
+              const foundIdx = unassigned.findIndex(
+                (a) => Boolean(a.timeId && a.timeId === sh.timeId),
               );
               if (foundIdx >= 0) {
                 slotToAtt.set(idx, unassigned[foundIdx]);
@@ -722,10 +961,14 @@ export function calculateEmployeeSummaries(params: {
 
             for (const att of [...unassigned]) {
               if (!att.timeIn) continue;
+              const attBranch = normalizeBranchId(att.branchId);
               let bestIdx = -1;
               let minDiff = Number.POSITIVE_INFINITY;
               dayShifts.forEach((sh, idx) => {
                 if (slotToAtt.has(idx)) return;
+                const shBranch = resolveShiftBranchId(sh, dailyBranchById);
+                if (shBranch && attBranch && shBranch !== attBranch) return;
+                if (shBranch && !attBranch) return;
                 const ts = sh.timeId ? timeMap[sh.timeId] : undefined;
                 const sTime = ts?.startTime ? parseScheduledDateTime(ts.startTime, att.timeIn!) : null;
                 if (sTime) {
@@ -755,7 +998,7 @@ export function calculateEmployeeSummaries(params: {
           // One scan whose time in/out covers two or more of the day's shifts
           // (e.g. 8-12 and 1-5, in 8:00 out 4:30 PM). A shift that starts after
           // the scan out (an evening shift not worked) is not covered.
-          const coveredShifts = coveredByScan(dayAtts, dayShifts, timeMap);
+          const coveredShifts = coveredByScan(dayAtts, dayShifts, timeMap, dailyBranchById);
           const isSpanning = coveredShifts.length >= 2;
 
           if (isSpanning) {
@@ -782,9 +1025,6 @@ export function calculateEmployeeSummaries(params: {
             dayLateMin += evalRes.lateMin;
             dayEarlyMin += evalRes.earlyInMin;
             dayDepartEarlyMin += evalRes.departEarlyMin;
-            dayUnapprovedLateMin += evalRes.unapprovedLateMin;
-            dayUnapprovedDepartEarlyMin += evalRes.unapprovedDepartEarlyMin;
-            dayOtMin += evalRes.otMin;
             dayWorkedMin += evalRes.workedMin;
             // On time covers every shift of the day; late still covers the
             // later shifts, since the employee was already at work.
@@ -820,9 +1060,6 @@ export function calculateEmployeeSummaries(params: {
               dayLateMin += evalRes.lateMin;
               dayEarlyMin += evalRes.earlyInMin;
               dayDepartEarlyMin += evalRes.departEarlyMin;
-              dayUnapprovedLateMin += evalRes.unapprovedLateMin;
-              dayUnapprovedDepartEarlyMin += evalRes.unapprovedDepartEarlyMin;
-              dayOtMin += evalRes.otMin;
               dayWorkedMin += evalRes.workedMin;
               if (evalRes.isOnTimeShift) onTimeShiftCount += 1;
               if (evalRes.remark) dayRemarks.push(evalRes.remark);
@@ -853,18 +1090,11 @@ export function calculateEmployeeSummaries(params: {
           absentCount += 1;
         }
 
-        // Unapproved late / early-out (each >= 10 minutes) deducts a fraction
-        // of a day: minutes / the day's working minutes. Not on holidays.
-        if (!hasOutOfOffice) {
-          const totalUnapprovedMin = dayUnapprovedLateMin + dayUnapprovedDepartEarlyMin;
-          if (totalUnapprovedMin > 0 && !dayHoliday) {
-            dayLeaveCount +=
-              totalUnapprovedMin / dayWorkingMinutes(dayWorkingHour, dayShifts, timeMap, day);
-          }
-        } else if (leaveReqs.length === 0) {
+        // Leave Days count approved leave requests only (no unapproved late/early-out deduction).
+        if (hasOutOfOffice && leaveReqs.length === 0) {
           dayLeaveCount = 0;
         }
-        // Approved leave plus deductions never exceeds one day.
+        // Approved leave never exceeds one day.
         dayLeaveCount = Math.min(1, dayLeaveCount);
 
         if (dayLeaveCount > 0) {
@@ -876,11 +1106,18 @@ export function calculateEmployeeSummaries(params: {
         totalOtHours += dayOtHours;
         totalWorkedMinutes += dayWorkedMin;
 
+        dayShifts.forEach((sh) => {
+          observedBranchIds.add(resolveShiftBranchId(sh, dailyBranchById));
+        });
         // Build chronological log entry when anything notable happened on this day
         const primaryAtt = dayAtts[0];
         if (dayAtts.length > 0) {
-          const branchName =
-            (primaryAtt?.branchId && branchMap[primaryAtt.branchId]) || "--";
+          const attBranchIds = dayAtts.map((a) => normalizeBranchId(a.branchId));
+          const branchName = formatBranchLabels(
+            attBranchIds,
+            branchMap,
+            branchCtx.hasCompanyBranches,
+          );
           dailyLogs.push({
             date: day,
             dateYmd: dayYmd,
@@ -903,6 +1140,7 @@ export function calculateEmployeeSummaries(params: {
                   : "--",
             statusLabel: "Present",
             branchName,
+            branchIds: Array.from(new Set(attBranchIds)),
             earlyInMinutes: dayEarlyMin,
             lateMinutes: dayLateMin,
             earlyOutMinutes: dayDepartEarlyMin,
@@ -916,26 +1154,42 @@ export function calculateEmployeeSummaries(params: {
                 .join(" · "),
             shiftCells,
           });
-        } else if (!isFuture && (dayAbsentValue > 0 || dayLeaveCount > 0 || hasOutOfOffice || dayHoliday)) {
+        } else if (
+          (!isFuture && (dayAbsentValue > 0 || dayHoliday)) ||
+          dayLeaveCount > 0 ||
+          dayOtHours > 0 ||
+          hasOutOfOffice
+        ) {
           const statusLabel: ReportDailyLog["statusLabel"] = dayHoliday
             ? "Holiday"
             : hasOutOfOffice
               ? "OOO"
               : dayLeaveCount > 0
                 ? "Leave"
-                : "Absent";
+                : dayOtHours > 0
+                  ? "Present"
+                  : "Absent";
+          const cellLabel = dayOtHours > 0 && statusLabel === "Present" ? "Overtime" : statusLabel;
+          const shiftBranchIds = dayShifts.map((sh) =>
+            resolveShiftBranchId(sh, dailyBranchById),
+          );
           dailyLogs.push({
             date: day,
             dateYmd: dayYmd,
             dayName,
             empName: profile?.name ?? emp.staffId ?? "Employee",
             staffId: emp.staffId ?? "",
-            checkInTime: statusLabel,
+            checkInTime: cellLabel,
             checkOutTime: "--",
-            statusIn: statusLabel,
+            statusIn: cellLabel,
             statusOut: "--",
             statusLabel,
-            branchName: "--",
+            branchName: formatBranchLabels(
+              shiftBranchIds,
+              branchMap,
+              branchCtx.hasCompanyBranches,
+            ),
+            branchIds: Array.from(new Set(shiftBranchIds)),
             earlyInMinutes: 0,
             lateMinutes: 0,
             earlyOutMinutes: 0,
@@ -944,14 +1198,20 @@ export function calculateEmployeeSummaries(params: {
             leaveDayValue: Math.round(dayLeaveCount * 1000) / 1000,
             otHoursValue: dayOtHours,
             remark:
-              dayHoliday
-                ? matchedHoliday?.holidayName ?? "Holiday"
-                : hasOutOfOffice
-                  ? oooReqs[0]?.employeeReason ?? "Out of Office"
-                  : dayLeaveCount > 0
-                    ? leaveNotes.join(" · ") || "Approved Leave"
-                    : "Absent",
-            shiftCells: [{ checkInText: statusLabel, checkOutText: "--" }],
+              [
+                dayHoliday
+                  ? matchedHoliday?.holidayName ?? "Holiday"
+                  : hasOutOfOffice
+                    ? oooReqs[0]?.employeeReason ?? "Out of Office"
+                    : dayLeaveCount > 0
+                      ? leaveNotes.join(" · ") || "Approved Leave"
+                      : dayOtHours > 0
+                        ? otNotes.join(" · ") || "Approved Overtime"
+                        : "Absent",
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            shiftCells: [{ checkInText: cellLabel, checkOutText: "--" }],
           });
         }
       }
@@ -967,6 +1227,14 @@ export function calculateEmployeeSummaries(params: {
           ? Math.max(0, Math.min(100, Math.round((totalWorkedMinutes / totalScheduledMinutes) * 100)))
           : 100;
 
+      const resolvedBranchIds = branchCtx.activeFilter
+        ? branchCtx.activeFilter === HQ_BRANCH_FILTER
+          ? []
+          : [branchCtx.activeFilter]
+        : (Array.from(observedBranchIds).filter(Boolean) as string[]);
+      const summaryBranchIds: Array<string | null> = branchCtx.activeFilter
+        ? [branchCtx.activeFilter === HQ_BRANCH_FILTER ? null : branchCtx.activeFilter]
+        : Array.from(observedBranchIds);
       return {
         employeeInCompanyId: emp.id,
         userId: emp.userId ?? "",
@@ -975,6 +1243,12 @@ export function calculateEmployeeSummaries(params: {
         departmentName:
           (emp.departmentId && deptMap[emp.departmentId]) || "--",
         positionName: (emp.positionId && posMap[emp.positionId]) || "--",
+        branchIds: resolvedBranchIds,
+        branchName: formatBranchLabels(
+          summaryBranchIds,
+          branchMap,
+          branchCtx.hasCompanyBranches,
+        ),
         startWorkDate: emp.startWorkDate ?? null,
         endWorkDate: emp.endWorkDate ?? null,
         workingDays,
@@ -1049,6 +1323,9 @@ export function calculateAbsentRecords(params: {
   shifts: Shift[];
   timeSchedules: TimeSchedule[];
   holidays: Holiday[];
+  branches?: Branch[];
+  branchMembersByBranch?: Record<string, string[]>;
+  branchId?: string | null;
   departments: Department[];
   positions: Position[];
   /** Approved shift swaps (schedule_overrides) of the day or period. */
@@ -1065,11 +1342,23 @@ export function calculateAbsentRecords(params: {
     shifts,
     timeSchedules,
     holidays,
+    branches = [],
+    branchMembersByBranch,
+    branchId,
     departments,
     positions,
     scheduleOverrides = [],
     excludeHolidays = false,
   } = params;
+  const branchCtx = buildBranchContext({
+    branches,
+    branchMembersByBranch,
+    dailySchedules,
+    shifts,
+    attendances,
+    scheduleOverrides,
+    branchId,
+  });
   const overridesByKey = indexScheduleOverrides(scheduleOverrides);
   const shiftById = Object.fromEntries(shifts.map((s) => [s.id, s]));
 
@@ -1093,7 +1382,7 @@ export function calculateAbsentRecords(params: {
 
   const dayAttendancesByEmp: Record<string, Attendance[]> = {};
   attendances
-    .filter((a) => isSameDay(a.timeIn ?? a.createdAt, date))
+    .filter((a) => isSameDay(a.timeIn ?? a.createdAt, date) && branchCtx.attMatches(a))
     .forEach((a) => {
       if (!a.employeeInCompanyId) return;
       (dayAttendancesByEmp[a.employeeInCompanyId] ??= []).push(a);
@@ -1103,28 +1392,24 @@ export function calculateAbsentRecords(params: {
   for (const item of employees) {
     const emp = item.employee;
     if (!emp.isActive || emp.isDeleted) continue;
+    if (!branchCtx.isEligibleEmployee(emp.id)) continue;
     if (!isDateWithinEmploymentBounds(emp, dayStart)) continue;
 
-    const daily = dailySchedules.find(
+    const matchingDailies = dailySchedules.filter(
       (d) =>
         d.employeeInCompanyId === emp.id &&
         d.dayName?.toLowerCase() === dayName,
     );
+    const matchingDailyIds = new Set(matchingDailies.map((d) => d.id));
     const empShifts = effectiveDayShifts(
-      daily ? shifts.filter((s) => s.dailyId === daily.id) : [],
+      shifts.filter((s) => s.dailyId && matchingDailyIds.has(s.dailyId)),
       overridesByKey[`${emp.id}_${dateYmd}`],
       shiftById,
-    );
+    ).filter((s) => branchCtx.shiftMatches(emp.id, s));
     if (empShifts.length === 0) continue;
 
     const empDayAtts = dayAttendancesByEmp[emp.id] ?? [];
     const hasUnboundAtt = empDayAtts.some((a) => !a.shiftId && !a.timeId);
-    const attendedShiftIds = new Set(
-      empDayAtts.map((a) => a.shiftId).filter(Boolean) as string[],
-    );
-    const attendedTimeIds = new Set(
-      empDayAtts.map((a) => a.timeId).filter(Boolean) as string[],
-    );
 
     const approvedReqsToday = requests.filter(
       (r) =>
@@ -1162,19 +1447,26 @@ export function calculateAbsentRecords(params: {
     const scheduledSlots: TimeSchedule[] = [];
     const missingSlots: TimeSchedule[] = [];
     const leaveSlots: TimeSchedule[] = [];
+    const unresolvedBranchIds: Array<string | null> = [];
     let presentShiftsCount = 0;
 
     for (const s of empShifts) {
       const slot = s.timeId ? timeMap[s.timeId] : undefined;
       if (slot) scheduledSlots.push(slot);
+      const sBranch = resolveShiftBranchId(s, branchCtx.dailyBranchById);
       const isAttended =
         hasUnboundAtt ||
-        attendedShiftIds.has(s.id) ||
-        Boolean(s.timeId && attendedTimeIds.has(s.timeId));
+        empDayAtts.some(
+          (a) =>
+            (a.shiftId && a.shiftId === s.id) ||
+            (Boolean(s.timeId && a.timeId === s.timeId) &&
+              (normalizeBranchId(a.branchId) === sBranch || sBranch === null)),
+        );
       if (isAttended) {
         presentShiftsCount++;
         continue;
       }
+      unresolvedBranchIds.push(sBranch);
       const isCoveredLeave =
         coversAllShiftsByLeave || leaveShiftIds.has(s.id);
       if (isCoveredLeave) {
@@ -1188,22 +1480,38 @@ export function calculateAbsentRecords(params: {
     if (unresolvedCount === 0 && presentShiftsCount > 0) continue;
     if (scheduledSlots.length === 0 && presentShiftsCount > 0) continue;
 
+    const matchedLeavesForShifts = empShifts.filter((s) =>
+      leaveShiftIds.has(s.id),
+    ).length;
     const effectiveMissingCount =
       empShifts.length -
       presentShiftsCount -
       (coversAllShiftsByLeave
         ? empShifts.length - presentShiftsCount
-        : leaveShiftIds.size);
+        : matchedLeavesForShifts);
     const leaveOnly =
       !isHoliday &&
       leaveReqs.length > 0 &&
       (coversAllShiftsByLeave || missingSlots.length === 0);
 
+    const recordBranchIds = Array.from(
+      new Set(
+        unresolvedBranchIds.length > 0
+          ? unresolvedBranchIds
+          : empShifts.map((s) => resolveShiftBranchId(s, branchCtx.dailyBranchById)),
+      ),
+    );
     records.push({
       employee: emp,
       profile: item.profile,
       departmentName: (emp.departmentId && deptMap[emp.departmentId]) || "--",
       positionName: (emp.positionId && posMap[emp.positionId]) || "--",
+      branchIds: recordBranchIds,
+      branchName: formatBranchLabels(
+        recordBranchIds,
+        branchCtx.branchMap,
+        branchCtx.hasCompanyBranches,
+      ),
       scheduledSlots:
         missingSlots.length > 0
           ? missingSlots
@@ -1241,6 +1549,9 @@ export function calculateAbsentRangeRecords(params: {
   shifts: Shift[];
   timeSchedules: TimeSchedule[];
   holidays: Holiday[];
+  branches?: Branch[];
+  branchMembersByBranch?: Record<string, string[]>;
+  branchId?: string | null;
   departments: Department[];
   positions: Position[];
   scheduleOverrides?: ScheduleOverride[];
@@ -1259,4 +1570,76 @@ export function calculateAbsentRangeRecords(params: {
       excludeHolidays: true,
     }),
   );
+}
+
+export function countScheduledShiftsInRange(params: {
+  startDate: Date;
+  endDate: Date;
+  employees: Array<{ employee: Employee; profile: Profile | null }>;
+  attendances: Attendance[];
+  dailySchedules: DailySchedule[];
+  shifts: Shift[];
+  holidays: Holiday[];
+  branches?: Branch[];
+  branchMembersByBranch?: Record<string, string[]>;
+  branchId?: string | null;
+  scheduleOverrides?: ScheduleOverride[];
+  now?: Date;
+}): number {
+  const {
+    startDate,
+    endDate,
+    employees,
+    attendances,
+    dailySchedules,
+    shifts,
+    holidays,
+    branches = [],
+    branchMembersByBranch,
+    branchId,
+    scheduleOverrides = [],
+    now = new Date(),
+  } = params;
+  const branchCtx = buildBranchContext({
+    branches,
+    branchMembersByBranch,
+    dailySchedules,
+    shifts,
+    attendances,
+    scheduleOverrides,
+    branchId,
+  });
+  const overridesByKey = indexScheduleOverrides(scheduleOverrides);
+  const shiftById = Object.fromEntries(shifts.map((s) => [s.id, s]));
+  const activeDays = enumerateDates(startDate, endDate).filter(
+    (d) =>
+      d.getTime() <= now.getTime() &&
+      !holidays.some((h) => isHolidayType(h) && holidayCoversDate(h, d)),
+  );
+  let total = 0;
+  activeDays.forEach((d) => {
+    const dayName = WEEKDAYS[d.getDay()].toLowerCase();
+    const ymd = toYmd(d);
+    employees.forEach((item) => {
+      const emp = item.employee;
+      if (!emp.isActive || emp.isDeleted) return;
+      if (!branchCtx.isEligibleEmployee(emp.id)) return;
+      if (!isDateWithinEmploymentBounds(emp, d)) return;
+      const matchingIds = new Set(
+        dailySchedules
+          .filter(
+            (x) =>
+              x.employeeInCompanyId === emp.id &&
+              x.dayName?.toLowerCase() === dayName,
+          )
+          .map((x) => x.id),
+      );
+      total += effectiveDayShifts(
+        shifts.filter((s) => s.dailyId && matchingIds.has(s.dailyId)),
+        overridesByKey[`${emp.id}_${ymd}`],
+        shiftById,
+      ).filter((s) => branchCtx.shiftMatches(emp.id, s)).length;
+    });
+  });
+  return total;
 }

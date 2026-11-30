@@ -29,7 +29,6 @@ import { fetchEmployeesWithProfiles } from "@/lib/firebase/repositories/employee
 import { fetchJoinRequests } from "@/lib/firebase/repositories/join";
 import {
   fetchRequestsForEmployees,
-  formatRequestTypeLabel,
   normalizeRequestType,
 } from "@/lib/firebase/repositories/request";
 import { fetchAttendanceRequestsByCompany } from "@/lib/firebase/repositories/attendance";
@@ -123,8 +122,8 @@ export default function NotificationsPage() {
             id: `virtual-join-${j.id}`,
             companyId: activeCompany.id,
             category: "attendance",
-            title: "Pending Join Request",
-            body: j.reason || `Applicant requested to join ${activeCompany.name}.`,
+            title: t("ntfPendingJoin"),
+            body: j.reason || t("ntfJoinBody", { company: activeCompany.name ?? "" }),
             type: "join_request",
             targetRole: "admin",
             seen: false,
@@ -138,14 +137,14 @@ export default function NotificationsPage() {
         .slice(0, 20)
         .forEach((r) => {
           const emp = r.employeeInCompanyId ? empByEic.get(r.employeeInCompanyId) : undefined;
-          const empName = emp?.profile?.name ?? "Employee";
+          const empName = emp?.profile?.name ?? t("employee");
           const normType = normalizeRequestType(r.type);
           derived.push({
             id: `virtual-req-${r.id}`,
             companyId: activeCompany.id,
             category: normType === "over_time" ? "overtime" : "leave",
-            title: `Pending ${formatRequestTypeLabel(r.type)}`,
-            body: `${empName}: ${r.employeeReason || "Awaiting approval"}`,
+            title: t("pendingType", { type: t(normType === "over_time" ? "overtime" : normType === "out_of_office" ? "outOfOfficeShort" : "leave") }),
+            body: `${empName}: ${r.employeeReason || t("awaitingApproval")}`,
             type: normType,
             targetRole: "admin",
             seen: Boolean(r.seen),
@@ -162,8 +161,8 @@ export default function NotificationsPage() {
             id: `virtual-reason-${a.id}`,
             companyId: activeCompany.id,
             category: "attendance",
-            title: "Pending Attendance Reason",
-            body: a.feedback || `${a.checkType ?? "Reason"} submitted for review.`,
+            title: t("ntfPendingReason"),
+            body: a.feedback || t("ntfReasonBody", { type: a.checkType === "out" ? t("checkOut") : a.checkType === "in" ? t("checkIn") : t("reason") }),
             type: "attendance_request",
             targetRole: "admin",
             seen: false,
@@ -178,7 +177,7 @@ export default function NotificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany, toast]);
+  }, [activeCompany, toast, t]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -208,15 +207,15 @@ export default function NotificationsPage() {
         id: `virtual-swap-${s.id}`,
         companyId: activeCompany.id,
         category: "schedule",
-        title: "Shift Swap Awaiting Approval",
-        body: `${s.requesterName ?? "Employee"} ↔ ${s.targetName ?? "Peer"} (${s.startDate ?? ""})`,
+        title: t("ntfSwapAwaiting"),
+        body: `${s.requesterName ?? t("employee")} ↔ ${s.targetName ?? t("peer")} (${s.startDate ?? ""})`,
         type: "shift_swap",
         targetRole: "admin",
         seen: false,
         createdAt: s.createdAt,
         data: { route: "/shift-swaps" },
       }));
-  }, [shiftSwaps, activeCompany]);
+  }, [shiftSwaps, activeCompany, t]);
 
   const mergedItems = useMemo(() => {
     const all = [...items, ...virtualItems, ...swapItems].filter((n) => {
@@ -256,14 +255,14 @@ export default function NotificationsPage() {
     await markAllNotificationsSeen(items);
     setItems((prev) => prev.map((n) => ({ ...n, seen: true })));
     setSeenIds(readNotificationSeenSet());
-    toast.success("All notifications marked as read.");
+    toast.success(t("ntfAllRead"));
   };
 
   const handleClear = async () => {
     await clearNotifications(items);
     setItems([]);
     setHiddenIds(readNotificationHiddenSet());
-    toast.success("Notifications cleared.");
+    toast.success(t("ntfCleared"));
   };
 
   const handleOpenNotification = async (n: NotificationItem) => {
@@ -306,7 +305,7 @@ export default function NotificationsPage() {
             {t("notifications")}
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Realtime alerts, pending approvals, and system activity for {activeCompany?.name ?? "your company"}.
+            {t("ntfSubtitle", { company: activeCompany?.name ?? t("yourCompany") })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -352,7 +351,7 @@ export default function NotificationsPage() {
         <EmptyState
           icon={<Bell className="h-7 w-7" />}
           title={t("noNotifications")}
-          subtitle="You are all caught up."
+          subtitle={t("allCaughtUp")}
         />
       ) : (
         <div className="space-y-2.5">
@@ -379,8 +378,8 @@ export default function NotificationsPage() {
                       <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {n.title}
                       </p>
-                      {unread && <StatusBadge label="New" tone="blue" />}
-                      {isVirtual && <StatusBadge label="Action" tone="gold" />}
+                      {unread && <StatusBadge label={t("newBadge")} tone="blue" />}
+                      {isVirtual && <StatusBadge label={t("actionBadge")} tone="gold" />}
                     </div>
                     <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                       {n.body}
@@ -400,7 +399,7 @@ export default function NotificationsPage() {
                       setHiddenIds(readNotificationHiddenSet());
                     }}
                     className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[#ff3b30]/10 hover:text-[#ff3b30]"
-                    title="Dismiss"
+                    title={t("dismiss")}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

@@ -859,16 +859,24 @@ export function notificationFromMap(map: Record<string, unknown>, id: string): N
 }
 
 export interface TelegramService {
+  id?: string;
   companyId: string;
+  branchId?: string | null;
   chatId: string;
   telegramName: string;
   reportTime: string;
   telegramServiceEnabled: boolean;
 }
 
-export function telegramServiceFromMap(map: Record<string, unknown>): TelegramService {
+export function telegramServiceFromMap(
+  map: Record<string, unknown>,
+  id?: string,
+): TelegramService {
+  const rawBranch = map.branch_id ?? map.branchId;
   return {
+    id,
     companyId: String(map.company_id ?? map.companyId ?? ""),
+    branchId: rawBranch ? String(rawBranch) : null,
     chatId: String(map.chat_id ?? map.chatId ?? ""),
     telegramName: String(map.telegram_name ?? map.telegramName ?? ""),
     reportTime: String(map.report_time ?? map.reportTime ?? "18:00"),
@@ -1010,15 +1018,21 @@ export interface ShiftSwapParty {
   dayName: string;
   start: string;
   end: string;
+  dailyId?: string | null;
+  shiftId?: string | null;
+  timeId?: string | null;
 }
 
 export interface ShiftSwap {
   id: string;
   companyId: string;
+  branchId?: string | null;
   type: "swap" | "cover";
   status: string;
   requesterName: string;
   targetName: string;
+  requesterEic?: string | null;
+  targetEic?: string | null;
   requesterUserId?: string | null;
   targetUserId?: string | null;
   requesterShift?: ShiftSwapParty | null;
@@ -1039,15 +1053,21 @@ export function shiftSwapFromMap(map: Record<string, unknown>, id: string): Shif
       dayName: String(obj.day_name ?? obj.dayName ?? ""),
       start: String(obj.start ?? ""),
       end: String(obj.end ?? ""),
+      dailyId: (obj.daily_id ?? obj.dailyId)?.toString() ?? null,
+      shiftId: (obj.shift_id ?? obj.shiftId)?.toString() ?? null,
+      timeId: (obj.time_id ?? obj.timeId)?.toString() ?? null,
     };
   };
   return {
     id,
     companyId: String(map.company_id ?? map.companyId ?? ""),
+    branchId: (map.branch_id ?? map.branchId)?.toString() ?? null,
     type: map.type === "swap" ? "swap" : "cover",
     status: String(map.status ?? "pending_owner"),
     requesterName: String(map.requester_name ?? map.requesterName ?? ""),
     targetName: String(map.target_name ?? map.targetName ?? ""),
+    requesterEic: (map.requester_eic ?? map.requesterEic)?.toString() ?? null,
+    targetEic: (map.target_eic ?? map.targetEic)?.toString() ?? null,
     requesterUserId: (map.requester_user_id ?? map.requesterUserId) as string | null | undefined,
     targetUserId: (map.target_user_id ?? map.targetUserId) as string | null | undefined,
     requesterShift: parseParty(map.requester_shift ?? map.requesterShift),
@@ -1055,7 +1075,7 @@ export function shiftSwapFromMap(map: Record<string, unknown>, id: string): Shif
     dates: Array.isArray(map.dates) ? map.dates.map((d) => String(d ?? "")).filter(Boolean) : [],
     startDate: (map.start_date ?? map.startDate)?.toString() ?? null,
     reason: map.reason?.toString() ?? null,
-    note: map.note?.toString() ?? null,
+    note: (map.owner_note ?? map.note)?.toString() ?? null,
     createdAt: parseFirestoreDate(map.created_at),
     updatedAt: parseFirestoreDate(map.updated_at),
   };

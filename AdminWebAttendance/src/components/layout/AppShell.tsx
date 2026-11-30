@@ -219,7 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   const displayName =
-    profile?.name ?? user?.displayName ?? user?.email?.split("@")[0] ?? "Admin";
+    profile?.name ?? user?.displayName ?? user?.email?.split("@")[0] ?? t("admin");
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -529,7 +529,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="font-medium text-[#b86700] dark:text-[#ffb340]">
               {activePlanName} · {daysRemaining} {t("daysRemaining")} — {t("renewSoon")}
             </span>
-            <StatusBadge label={`${daysRemaining}d`} tone="orange" />
+            <StatusBadge label={t("daysShort", { count: daysRemaining })} tone="orange" />
           </div>
         )}
 

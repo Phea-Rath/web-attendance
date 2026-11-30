@@ -178,7 +178,7 @@ function LoginDevicesContent() {
       };
     }
     return map;
-  }, [employees, deptMap, extraProfiles, user, myProfile]);
+  }, [employees, deptMap, extraProfiles, user, myProfile, t]);
 
   const summary = useMemo(
     () =>

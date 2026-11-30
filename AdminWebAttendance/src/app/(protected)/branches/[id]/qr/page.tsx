@@ -70,6 +70,11 @@ export default function BranchQrPage() {
     name: branch.name,
   });
 
+  const effectiveRadius =
+    branch.lat != null && branch.lng != null
+      ? (branch.distance ?? activeCompany?.distance ?? 100)
+      : (branch.distance ?? activeCompany?.distance ?? 100);
+
   const metaRows: QrPosterMetaRow[] = [
     {
       iconText: "B",
@@ -79,7 +84,7 @@ export default function BranchQrPage() {
     {
       iconText: "m",
       label: t("geofence"),
-      value: `${branch.distance ?? 50} m`,
+      value: `${effectiveRadius} m`,
     },
   ];
 
@@ -91,10 +96,10 @@ export default function BranchQrPage() {
       sourceCanvas: canvas,
       title: branch.name,
       subtitle: branch.address,
-      badgeText: "BRANCH QR",
+      badgeText: t("branchQrBadge"),
       logoUrl: activeCompany?.logo,
       metaRows,
-      footerText: `Employees scan this kiosk QR via Chomnenh Attendance within ${branch.distance ?? 50}m geofence.`,
+      footerText: t("branchPosterFooter", { radius: effectiveRadius }),
       fileName: `Branch_Poster_${branch.name.replace(/[^a-zA-Z0-9_-]/g, "_")}.png`,
     };
   };

@@ -62,12 +62,12 @@ export default function CompanyQrPage() {
       sourceCanvas: canvas,
       title: activeCompany.name,
       subtitle: activeCompany.address,
-      badgeText: "COMPANY QR",
+      badgeText: t("companyQrBadge"),
       codeText: activeCompany.code,
       logoUrl: activeCompany.logo,
       metaRows,
       footerText:
-        "Scan this QR in Chomnenh Employee to join the company or clock in/out at reception.",
+        t("companyPosterFooter"),
       fileName: `${activeCompany.name.replace(/[^a-zA-Z0-9_-]/g, "_")}_Poster_QR.png`,
     };
   };
@@ -104,7 +104,7 @@ export default function CompanyQrPage() {
   const handleCopyCode = async () => {
     if (!activeCompany.code) return;
     await navigator.clipboard.writeText(activeCompany.code);
-    toast.success("Company join code copied!");
+    toast.success(t("joinCodeCopied"));
   };
 
   return (

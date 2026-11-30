@@ -32,17 +32,35 @@ export async function fetchAttendancesByCompanyDateRange(
   start: Date,
   end: Date,
 ): Promise<Attendance[]> {
-  const snap = await getDocs(
-    query(
-      collection(db, "attendances"),
-      where("company_id", "==", companyId),
-      where("created_at", ">=", Timestamp.fromDate(start)),
-      where("created_at", "<=", Timestamp.fromDate(end)),
-    ),
-  );
-  return snap.docs
-    .map((d) => attendanceFromMap(d.data() as Record<string, unknown>, d.id))
-    .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "attendances"),
+        where("company_id", "==", companyId),
+        where("time_in", ">=", Timestamp.fromDate(start)),
+        where("time_in", "<=", Timestamp.fromDate(end)),
+      ),
+    );
+    return snap.docs
+      .map((d) => attendanceFromMap(d.data() as Record<string, unknown>, d.id))
+      .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+  } catch {
+    // Fallback when the (company_id, time_in) composite index is missing.
+    const snap = await getDocs(
+      query(collection(db, "attendances"), where("company_id", "==", companyId)),
+    );
+    const startMs = start.getTime();
+    const endMs = end.getTime();
+    return snap.docs
+      .map((d) => attendanceFromMap(d.data() as Record<string, unknown>, d.id))
+      .filter((a) => {
+        const ref = a.timeIn ?? a.createdAt;
+        if (!ref) return false;
+        const ms = ref.getTime();
+        return ms >= startMs && ms <= endMs;
+      })
+      .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+  }
 }
 
 export async function fetchAttendanceById(id: string): Promise<Attendance | null> {

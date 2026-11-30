@@ -52,6 +52,7 @@ export default function SchedulesPage() {
 
   const [search, setSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
+  const [branchFilter, setBranchFilter] = useState("");
 
   const [editingShift, setEditingShift] = useState<{
     shift: Shift;
@@ -113,6 +114,24 @@ export default function SchedulesPage() {
     const q = search.trim().toLowerCase();
     return employees.filter((e) => {
       if (deptFilter && e.employee.departmentId !== deptFilter) return false;
+      if (branchFilter) {
+        const empId = e.employee.id;
+        const empDailies = dailies.filter((d) => d.employeeInCompanyId === empId);
+        const dailyById = Object.fromEntries(empDailies.map((d) => [d.id, d]));
+        const empShifts = shifts.filter((s) => s.dailyId && Boolean(dailyById[s.dailyId]));
+        if (branchFilter === "__hq__") {
+          const hasHqOrUnassigned = empShifts.some(
+            (s) => !(s.branchId ?? (s.dailyId ? dailyById[s.dailyId]?.branchId : null)),
+          );
+          if (!hasHqOrUnassigned) return false;
+        } else {
+          const isMember = (branchMembers[branchFilter] ?? []).includes(empId);
+          const hasBranchShift = empShifts.some(
+            (s) => (s.branchId ?? (s.dailyId ? dailyById[s.dailyId]?.branchId : null)) === branchFilter,
+          );
+          if (!isMember && !hasBranchShift) return false;
+        }
+      }
       if (q) {
         const name = e.profile?.name?.toLowerCase() ?? "";
         const staffId = e.employee.staffId?.toLowerCase() ?? "";
@@ -120,7 +139,7 @@ export default function SchedulesPage() {
       }
       return true;
     });
-  }, [employees, deptFilter, search]);
+  }, [employees, deptFilter, branchFilter, dailies, shifts, branchMembers, search]);
 
   const handleDeleteShift = async (shiftId: string) => {
     try {
@@ -133,8 +152,9 @@ export default function SchedulesPage() {
   };
 
   const openEditShift = (shift: Shift, employeeId: string, employeeName: string, dayName: string) => {
+    const parentDaily = dailies.find((d) => d.id === shift.dailyId);
     setEditingShift({ shift, employeeId, employeeName, dayName });
-    setEditBranchId(shift.branchId ?? "");
+    setEditBranchId(shift.branchId ?? parentDaily?.branchId ?? "");
     setEditNote(shift.note ?? "");
   };
 
@@ -142,17 +162,31 @@ export default function SchedulesPage() {
     if (!editingShift) return;
     setSavingShift(true);
     try {
+      const dailyId = editingShift.shift.dailyId ?? null;
+      const parentDaily = dailyId ? dailies.find((d) => d.id === dailyId) : undefined;
+      const legacyDayBranchId = parentDaily?.branchId ?? null;
       await updateShiftMetadata(editingShift.shift.id, {
         branchId: editBranchId || null,
         note: editNote,
+        dailyId,
+        legacyDayBranchId,
       });
       setShifts((prev) =>
-        prev.map((s) =>
-          s.id === editingShift.shift.id
-            ? { ...s, branchId: editBranchId || null, note: editNote.trim() }
-            : s,
-        ),
+        prev.map((s) => {
+          if (s.id === editingShift.shift.id) {
+            return { ...s, branchId: editBranchId || null, note: editNote.trim() };
+          }
+          if (dailyId && legacyDayBranchId && s.dailyId === dailyId && !s.branchId) {
+            return { ...s, branchId: legacyDayBranchId };
+          }
+          return s;
+        }),
       );
+      if (dailyId && legacyDayBranchId) {
+        setDailies((prev) =>
+          prev.map((d) => (d.id === dailyId ? { ...d, branchId: null } : d)),
+        );
+      }
       toast.success(t("shiftUpdated"));
       setEditingShift(null);
     } catch (err) {
@@ -164,8 +198,8 @@ export default function SchedulesPage() {
 
   const allowedEditBranches = useMemo(() => {
     if (!editingShift) return [];
-    return branches.filter((b) =>
-      (branchMembers[b.id] ?? []).includes(editingShift.employeeId),
+    return branches.filter(
+      (b) => b.isActive && (branchMembers[b.id] ?? []).includes(editingShift.employeeId),
     );
   }, [branches, branchMembers, editingShift]);
 
@@ -201,7 +235,7 @@ export default function SchedulesPage() {
       </div>
 
       <GlassCard padding="sm" className="grid gap-3 md:grid-cols-12 items-end">
-        <div className="md:col-span-7">
+        <div className={branches.length > 0 ? "md:col-span-5" : "md:col-span-7"}>
           <AppleInput
             label={t("search")}
             value={search}
@@ -210,7 +244,7 @@ export default function SchedulesPage() {
             leftIcon={<Search className="h-4 w-4" />}
           />
         </div>
-        <div className="md:col-span-5">
+        <div className={branches.length > 0 ? "md:col-span-4" : "md:col-span-5"}>
           <AppleSelect
             label={t("department")}
             value={deptFilter}
@@ -224,6 +258,23 @@ export default function SchedulesPage() {
             ))}
           </AppleSelect>
         </div>
+        {branches.length > 0 && (
+          <div className="md:col-span-3">
+            <AppleSelect
+              label={t("branches")}
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+            >
+              <option value="">{t("allBranches")}</option>
+              <option value="__hq__">{t("companyHqDefault")}</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </AppleSelect>
+          </div>
+        )}
       </GlassCard>
 
       {loading ? (
@@ -282,7 +333,11 @@ export default function SchedulesPage() {
                       (d) => d.dayName?.toLowerCase() === day.toLowerCase(),
                     );
                     const dayShifts = daily
-                      ? shifts.filter((s) => s.dailyId === daily.id)
+                      ? [...shifts.filter((s) => s.dailyId === daily.id)].sort((a, b) => {
+                          const sa = a.timeId ? slotMap[a.timeId]?.startTime ?? "" : "";
+                          const sb = b.timeId ? slotMap[b.timeId]?.startTime ?? "" : "";
+                          return sa.localeCompare(sb);
+                        })
                       : [];
                     return (
                       <div
@@ -298,7 +353,8 @@ export default function SchedulesPage() {
                           <div className="space-y-1.5">
                             {dayShifts.map((s) => {
                               const slot = s.timeId ? slotMap[s.timeId] : undefined;
-                              const bName = s.branchId ? branchMap[s.branchId] : undefined;
+                              const effectiveBranchId = s.branchId ?? daily?.branchId;
+                              const bName = effectiveBranchId ? branchMap[effectiveBranchId] : undefined;
                               return (
                                 <div
                                   key={s.id}

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
+import { useI18n } from "@/providers/I18nProvider";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
 import { AppleInput, AppleSelect, AppleTextarea } from "@/components/ui/AppleInput";
@@ -37,6 +38,7 @@ export function SimpleCatalogManager({
   ) => Promise<string>;
 }) {
   const toast = useToast();
+  const { t } = useI18n();
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -86,18 +88,18 @@ export function SimpleCatalogManager({
 
   const handleSave = async () => {
     if (!user?.uid || !name.trim()) {
-      toast.warning(`${singular} name is required.`);
+      toast.warning(t("catNameRequired", { item: singular }));
       return;
     }
     const normalized = name.trim().toLowerCase();
     if (items.some((i) => (i.name ?? "").trim().toLowerCase() === normalized)) {
-      toast.warning(`${singular} "${name.trim()}" already exists.`);
+      toast.warning(t("catAlreadyExists", { item: singular, name: name.trim() }));
       return;
     }
     setSaving(true);
     try {
       await createItem(user.uid, { name, description, status });
-      toast.success(`${singular} created.`);
+      toast.success(t("catCreated", { item: singular }));
       setModalOpen(false);
       await load();
     } catch (err) {
@@ -124,11 +126,11 @@ export function SimpleCatalogManager({
             disabled={loading}
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            {t("refresh")}
           </AppleButton>
           <AppleButton onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            Add {singular}
+            {t("catAdd", { item: singular })}
           </AppleButton>
         </div>
       </div>
@@ -137,7 +139,7 @@ export function SimpleCatalogManager({
         <AppleInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={`Search ${title.toLowerCase()}...`}
+          placeholder={t("catSearch", { items: title.toLowerCase() })}
           leftIcon={<Search className="h-4 w-4" />}
         />
       </GlassCard>
@@ -149,8 +151,8 @@ export function SimpleCatalogManager({
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={icon}
-          title={`No ${title} Yet`}
-          subtitle={`Add your first ${singular.toLowerCase()} to organize your team.`}
+          title={t("catNoneYet", { items: title })}
+          subtitle={t("catNoneYetSub", { item: singular.toLowerCase() })}
           action={<AppleButton onClick={openCreate}>Add {singular}</AppleButton>}
         />
       ) : (
@@ -176,39 +178,39 @@ export function SimpleCatalogManager({
       <ModalSheet
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={`New ${singular}`}
+        title={t("catNew", { item: singular })}
         footer={
           <>
             <AppleButton variant="secondary" onClick={() => setModalOpen(false)}>
-              Cancel
+              {t("cancel")}
             </AppleButton>
             <AppleButton onClick={handleSave} loading={saving}>
-              Save {singular}
+              {t("catSave", { item: singular })}
             </AppleButton>
           </>
         }
       >
         <div className="space-y-4">
           <AppleInput
-            label={`${singular} Name`}
+            label={t("catName", { item: singular })}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={`e.g. ${singular}`}
+            placeholder={t("catEgName", { item: singular })}
           />
           <AppleSelect
-            label="Status"
+            label={t("status")}
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="active">{t("statusActive")}</option>
+            <option value="inactive">{t("statusInactive")}</option>
           </AppleSelect>
           <AppleTextarea
-            label="Description"
+            label={t("description")}
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional description..."
+            placeholder={t("optionalDescription")}
           />
         </div>
       </ModalSheet>

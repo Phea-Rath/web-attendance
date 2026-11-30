@@ -85,11 +85,12 @@ function AssignShiftsContent() {
         state[d] = [];
         return;
       }
+      const dayBranch = daily.branchId ?? null;
       state[d] = sList
         .filter((s) => s.dailyId === daily.id && s.timeId)
         .map((s) => ({
           timeId: s.timeId ?? "",
-          branchId: s.branchId ?? null,
+          branchId: s.branchId ?? dayBranch,
           note: s.note ?? "",
         }));
     });
@@ -124,9 +125,15 @@ function AssignShiftsContent() {
             if (hasExisting) {
               const existingState = buildScheduleStateForEmp(pre, dList, sList);
               setDaysState(existingState);
-              const existingDefaultBranch =
-                dList.find((d) => d.employeeInCompanyId === pre && d.branchId)?.branchId ?? "";
-              setDefaultBranchId(existingDefaultBranch);
+              const distinctBranches = Array.from(
+                new Set(
+                  Object.values(existingState)
+                    .flat()
+                    .map((slot) => slot.branchId ?? "")
+                    .filter(Boolean),
+                ),
+              );
+              setDefaultBranchId(distinctBranches.length === 1 ? distinctBranches[0] : "");
               return;
             }
           }
@@ -159,9 +166,10 @@ function AssignShiftsContent() {
   }, [employees, empSearch, deptFilter]);
 
   const allowedBranches = useMemo(() => {
-    if (selectedEmpIds.size === 0) return branches;
+    const activeBranches = branches.filter((b) => b.isActive);
+    if (selectedEmpIds.size === 0) return activeBranches;
     const selectedArr = Array.from(selectedEmpIds);
-    return branches.filter((b) => {
+    return activeBranches.filter((b) => {
       const members = branchMembers[b.id] ?? [];
       return selectedArr.every((empId) => members.includes(empId));
     });
@@ -235,6 +243,7 @@ function AssignShiftsContent() {
       }));
     });
     setDaysState(sanitized);
+    setDefaultBranchId("");
     setCopyTemplateModalOpen(false);
     const sourceEmp = employees.find((e) => e.employee.id === templateEmpId);
     toast.success(t("loadedTemplateFrom", { name: sourceEmp?.profile?.name ?? t("employee") }));
@@ -286,7 +295,7 @@ function AssignShiftsContent() {
           branchId:
             slot.branchId && allowedBranchIdSet.has(slot.branchId)
               ? slot.branchId
-              : validDefaultBranch,
+              : null,
         })),
       }));
       await assignEmployeeWeeklySchedules({

@@ -305,8 +305,8 @@ export default function ReasonsPage() {
       });
       toast.success(
         decision === "approved"
-          ? "Attendance reason approved!"
-          : "Attendance reason rejected.",
+          ? t("attReasonApproved")
+          : t("attReasonRejected"),
       );
       setDecisionTarget(null);
       await load();
@@ -360,7 +360,7 @@ export default function ReasonsPage() {
             label={t("search")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search employee name, staff ID, or reason..."
+            placeholder={t("searchEmpStaffReason")}
             leftIcon={<Search className="h-4 w-4" />}
           />
         </div>
@@ -385,7 +385,7 @@ export default function ReasonsPage() {
         <EmptyState
           icon={<AlertTriangle className="h-6 w-6" />}
           title={t("noData")}
-          subtitle="No attendance reason requests match your current filter."
+          subtitle={t("noReasonRequests")}
         />
       ) : (
         <div className="space-y-6">
@@ -399,7 +399,7 @@ export default function ReasonsPage() {
                 {group.items.map(({ req, att }) => {
                   const eicId = att?.employeeInCompanyId ?? req.employeeInCompanyId;
                   const emp = eicId ? employeeMap[eicId] : undefined;
-                  const empName = emp?.profile?.name ?? "Employee";
+                  const empName = emp?.profile?.name ?? t("employee");
                   const currentStatus = (req.status ?? "pending").toLowerCase();
                   const checkType = req.checkType?.trim().toLowerCase();
 
@@ -540,7 +540,7 @@ export default function ReasonsPage() {
                           </div>
                         ) : (
                           <p className="text-xs italic text-[var(--text-secondary)]">
-                            No attendance reason provided.
+                            {t("noAttReason")}
                           </p>
                         )}
 
@@ -562,7 +562,7 @@ export default function ReasonsPage() {
                             onClick={() => openDecisionModal(req, "rejected")}
                           >
                             <X className="h-3.5 w-3.5" />
-                            {currentStatus === "approved" ? "Reverse → Reject" : t("reject")}
+                            {currentStatus === "approved" ? t("reverseToReject") : t("reject")}
                           </AppleButton>
                         )}
                         {currentStatus !== "approved" && (
@@ -573,7 +573,7 @@ export default function ReasonsPage() {
                             onClick={() => openDecisionModal(req, "approved")}
                           >
                             <Check className="h-3.5 w-3.5" />
-                            {currentStatus === "rejected" ? "Reverse → Approve" : t("approve")}
+                            {currentStatus === "rejected" ? t("reverseToApprove") : t("approve")}
                           </AppleButton>
                         )}
                       </div>
@@ -617,7 +617,7 @@ export default function ReasonsPage() {
         <div className="space-y-4">
           <p className="text-sm text-[var(--text-secondary)]">
             {decisionTarget?.decision === "approved"
-              ? "Approve this attendance reason request? You may include an optional note."
+              ? t("approveReasonConfirm")
               : t("provideFeedbackForRejection")}
           </p>
           <AppleTextarea
@@ -628,7 +628,7 @@ export default function ReasonsPage() {
             }
             value={adminFeedback}
             onChange={(e) => setAdminFeedback(e.target.value)}
-            placeholder="Write feedback..."
+            placeholder={t("writeFeedback")}
             rows={3}
           />
         </div>

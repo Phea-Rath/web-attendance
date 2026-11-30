@@ -188,38 +188,72 @@ export async function assignEmployeeWeeklySchedules(params: {
           user_id: emp.userId ?? null,
           day_name: daySpec.dayName,
           working_hour: workingHours,
-          branch_id: defaultBranchId ?? null,
+          branch_id: null,
           created_at: now,
           updated_at: now,
         });
         dailyId = created.id;
+        const shiftBatch = writeBatch(db);
+        for (const slot of daySpec.slots) {
+          const shiftRef = doc(collection(db, "shifts"));
+          shiftBatch.set(shiftRef, {
+            daily_id: dailyId,
+            time_id: slot.timeId,
+            note: slot.note?.trim() ?? "",
+            branch_id: slot.branchId ?? defaultBranchId ?? null,
+            created_at: now,
+            updated_at: now,
+          });
+        }
+        await shiftBatch.commit();
       } else {
         await updateDoc(doc(db, "daily_schedules", dailyId), {
           working_hour: workingHours,
-          branch_id: defaultBranchId ?? existing?.branchId ?? null,
+          branch_id: null,
           updated_at: now,
         });
-        const oldShifts = await getDocs(
+        const oldSnap = await getDocs(
           query(collection(db, "shifts"), where("daily_id", "==", dailyId)),
         );
-        const batch = writeBatch(db);
-        oldShifts.docs.forEach((sd) => batch.delete(sd.ref));
-        await batch.commit();
-      }
-
-      const shiftBatch = writeBatch(db);
-      for (const slot of daySpec.slots) {
-        const shiftRef = doc(collection(db, "shifts"));
-        shiftBatch.set(shiftRef, {
-          daily_id: dailyId,
-          time_id: slot.timeId,
-          note: slot.note?.trim() ?? "",
-          branch_id: slot.branchId ?? defaultBranchId ?? null,
-          created_at: now,
-          updated_at: now,
+        const remainingOld = oldSnap.docs.map((sd) => ({
+          ref: sd.ref,
+          data: sd.data() as Record<string, unknown>,
+        }));
+        const shiftBatch = writeBatch(db);
+        const matchedOld = new Set<string>();
+        for (const slot of daySpec.slots) {
+          // Reuse existing shift document ID for the same time slot so shift_swaps & attendances remain linked.
+          const reuse = remainingOld.find(
+            (o) => !matchedOld.has(o.ref.id) && o.data.time_id === slot.timeId,
+          );
+          const resolvedBranchId = slot.branchId !== undefined ? slot.branchId : defaultBranchId ?? null;
+          if (reuse) {
+            matchedOld.add(reuse.ref.id);
+            shiftBatch.update(reuse.ref, {
+              time_id: slot.timeId,
+              note: slot.note?.trim() ?? "",
+              branch_id: resolvedBranchId ?? null,
+              updated_at: now,
+            });
+          } else {
+            const shiftRef = doc(collection(db, "shifts"));
+            shiftBatch.set(shiftRef, {
+              daily_id: dailyId,
+              time_id: slot.timeId,
+              note: slot.note?.trim() ?? "",
+              branch_id: resolvedBranchId ?? null,
+              created_at: now,
+              updated_at: now,
+            });
+          }
+        }
+        remainingOld.forEach((o) => {
+          if (!matchedOld.has(o.ref.id)) {
+            shiftBatch.delete(o.ref);
+          }
         });
+        await shiftBatch.commit();
       }
-      await shiftBatch.commit();
     }
 
     // Notify employee
@@ -242,11 +276,39 @@ export async function deleteShiftById(shiftId: string): Promise<void> {
 
 export async function updateShiftMetadata(
   shiftId: string,
-  data: { branchId?: string | null; note?: string },
+  data: {
+    branchId?: string | null;
+    note?: string;
+    dailyId?: string | null;
+    legacyDayBranchId?: string | null;
+  },
 ): Promise<void> {
-  await updateDoc(doc(db, "shifts", shiftId), {
+  const now = Timestamp.now();
+  const batch = writeBatch(db);
+  batch.update(doc(db, "shifts", shiftId), {
     branch_id: data.branchId ?? null,
     note: data.note?.trim() ?? "",
-    updated_at: Timestamp.now(),
+    updated_at: now,
   });
+  if (data.dailyId && data.legacyDayBranchId) {
+    // Migrate legacy daily_schedules.branch_id down onto sibling shifts before clearing it.
+    const siblingSnap = await getDocs(
+      query(collection(db, "shifts"), where("daily_id", "==", data.dailyId)),
+    );
+    siblingSnap.docs.forEach((sd) => {
+      if (sd.id === shiftId) return;
+      const raw = sd.data() as Record<string, unknown>;
+      if (!raw.branch_id) {
+        batch.update(sd.ref, {
+          branch_id: data.legacyDayBranchId,
+          updated_at: now,
+        });
+      }
+    });
+    batch.update(doc(db, "daily_schedules", data.dailyId), {
+      branch_id: null,
+      updated_at: now,
+    });
+  }
+  await batch.commit();
 }

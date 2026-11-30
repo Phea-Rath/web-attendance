@@ -6,16 +6,18 @@ import { useCompany } from "@/providers/CompanyProvider";
 import { useI18n } from "@/providers/I18nProvider";
 import { useToast } from "@/providers/ToastProvider";
 import {
+  fetchAllTelegramSettings,
   fetchTelegramSetting,
   getTelegramBotUpdatesCF,
   getTelegramChatInfoCF,
   saveTelegramSetting,
   unlinkTelegramSetting,
 } from "@/lib/firebase/repositories/telegram";
+import type { TelegramService } from "@/types/models";
 import { ApiRejectedError } from "@/lib/api/client";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
-import { AppleInput } from "@/components/ui/AppleInput";
+import { AppleInput, AppleSelect } from "@/components/ui/AppleInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 interface DiscoveredChat {
@@ -25,10 +27,12 @@ interface DiscoveredChat {
 
 export default function TelegramServicePage() {
   const toast = useToast();
-  const { activeCompany } = useCompany();
+  const { activeCompany, branches } = useCompany();
   const { lang, t } = useI18n();
 
   const [loading, setLoading] = useState(true);
+  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [allChannels, setAllChannels] = useState<TelegramService[]>([]);
   const [chatId, setChatId] = useState("");
   const [telegramName, setTelegramName] = useState("");
   const [reportTime, setReportTime] = useState("18:00");
@@ -38,13 +42,21 @@ export default function TelegramServicePage() {
   const [verifying, setVerifying] = useState(false);
   const [discoveredChats, setDiscoveredChats] = useState<DiscoveredChat[]>([]);
 
+  const reloadChannels = async (companyId: string) => {
+    const list = await fetchAllTelegramSettings(companyId);
+    setAllChannels(list.filter((c) => Boolean(c.chatId)));
+  };
+
   useEffect(() => {
     if (!activeCompany?.id) return;
     const companyId = activeCompany.id;
     queueMicrotask(() => {
       setLoading(true);
-      fetchTelegramSetting(companyId)
-        .then(async (res) => {
+      Promise.all([
+        fetchTelegramSetting(companyId, selectedBranchId || null),
+        reloadChannels(companyId),
+      ])
+        .then(async ([res]) => {
           if (res) {
             setChatId(res.chatId);
             setTelegramName(res.telegramName);
@@ -72,7 +84,7 @@ export default function TelegramServicePage() {
         .catch(console.error)
         .finally(() => setLoading(false));
     });
-  }, [activeCompany?.id, lang]);
+  }, [activeCompany?.id, selectedBranchId, lang]);
 
   const handleVerifyChat = async () => {
     if (!activeCompany?.id || !chatId.trim()) {
@@ -146,11 +158,13 @@ export default function TelegramServicePage() {
     try {
       await saveTelegramSetting({
         companyId: activeCompany.id,
+        branchId: selectedBranchId || null,
         chatId,
         telegramName: telegramName || chatId,
         reportTime,
         enabled,
       });
+      await reloadChannels(activeCompany.id);
       toast.success(t("tgSaved"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -163,10 +177,11 @@ export default function TelegramServicePage() {
     if (!activeCompany?.id) return;
     setSaving(true);
     try {
-      await unlinkTelegramSetting(activeCompany.id);
+      await unlinkTelegramSetting(activeCompany.id, selectedBranchId || null);
       setChatId("");
       setTelegramName("");
       setEnabled(false);
+      await reloadChannels(activeCompany.id);
       toast.info(t("tgUnlinked"));
     } finally {
       setSaving(false);
@@ -231,6 +246,37 @@ export default function TelegramServicePage() {
         )}
       </GlassCard>
 
+      {allChannels.length > 0 && (
+        <GlassCard padding="sm" className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            {t("tgConfiguredChannels")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {allChannels.map((ch) => {
+              const label = ch.branchId
+                ? branches.find((b) => b.id === ch.branchId)?.name ?? ch.branchId
+                : t("tgCompanyWide");
+              const isSelected = (ch.branchId ?? "") === selectedBranchId;
+              return (
+                <button
+                  key={ch.id ?? ch.branchId ?? "company"}
+                  type="button"
+                  onClick={() => setSelectedBranchId(ch.branchId ?? "")}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
+                    isSelected
+                      ? "border-[#1A2B4C] bg-[#1A2B4C] text-white dark:border-[#0a84ff] dark:bg-[#0a84ff]"
+                      : "apple-hairline bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-black/[0.06]"
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span className="opacity-80">· {ch.telegramName || ch.chatId}</span>
+                </button>
+              );
+            })}
+          </div>
+        </GlassCard>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
@@ -238,6 +284,19 @@ export default function TelegramServicePage() {
       ) : (
         <GlassCard>
           <form onSubmit={handleSave} className="space-y-4">
+            <AppleSelect
+              label={t("tgScope")}
+              value={selectedBranchId}
+              onChange={(e) => setSelectedBranchId(e.target.value)}
+            >
+              <option value="">{t("tgCompanyWide")}</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </AppleSelect>
+
             <div className="grid gap-3 sm:grid-cols-12 items-end">
               <div className="sm:col-span-8">
                 <AppleInput

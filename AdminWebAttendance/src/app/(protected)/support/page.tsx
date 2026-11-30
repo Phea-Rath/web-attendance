@@ -27,43 +27,43 @@ export default function SupportPage() {
 
   const cards = [
     {
-      label: "Telegram Support",
+      label: t("telegramSupport"),
       value: "@chomnenh_support",
       href: about.telegram,
       icon: Send,
       color: "text-[#007aff]",
     },
     {
-      label: "Primary Hotline",
+      label: t("primaryHotline"),
       value: about.primaryPhone,
       href: `tel:${about.primaryPhone}`,
       icon: Phone,
       color: "text-[#34c759]",
     },
     {
-      label: "Secondary Hotline",
+      label: t("secondaryHotline"),
       value: about.secondPhone,
       href: `tel:${about.secondPhone}`,
       icon: Phone,
       color: "text-[#34c759]",
     },
     {
-      label: "Support Email",
+      label: t("supportEmail"),
       value: about.email.replace("mailto:", ""),
       href: about.email.startsWith("mailto:") ? about.email : `mailto:${about.email}`,
       icon: Mail,
       color: "text-[#ff9f0a]",
     },
     {
-      label: "Facebook Page",
-      value: "Chomnenh Official",
+      label: t("facebookPage"),
+      value: t("chomnenhOfficial"),
       href: about.facebook,
       icon: MessageCircle,
       color: "text-[#007aff]",
     },
     {
-      label: "Office Location",
-      value: "Open Google Maps",
+      label: t("officeLocation"),
+      value: t("openGoogleMaps"),
       href: about.location,
       icon: MapPin,
       color: "text-[#ff3b30]",
@@ -78,7 +78,7 @@ export default function SupportPage() {
             {t("helpAndSupport")}
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Direct assistance, hotline numbers, and video walkthroughs from Chomnenh.
+            {t("supportSubtitle")}
           </p>
         </div>
         <Link href="/tutorials">

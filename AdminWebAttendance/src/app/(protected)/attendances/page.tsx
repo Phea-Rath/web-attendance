@@ -155,7 +155,8 @@ export default function AttendancesPage() {
         return false;
       }
       if (departmentId && emp?.employee.departmentId !== departmentId) return false;
-      if (branchId && a.branchId !== branchId) return false;
+      if (branchId === "__hq__" && a.branchId) return false;
+      if (branchId && branchId !== "__hq__" && a.branchId !== branchId) return false;
 
       const normIn = normalizeStatusToken(a.statusIn);
       const normOut = normalizeStatusToken(a.statusOut);
@@ -375,7 +376,8 @@ export default function AttendancesPage() {
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
           >
-            <option value="">{t("allBranches")}</option>
+            <option value="">{t("allBranchesAndHq")}</option>
+            <option value="__hq__">{t("mainHq")}</option>
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -468,7 +470,7 @@ export default function AttendancesPage() {
                               </Link>
                             </td>
                             <td className="px-4 py-3 text-[var(--text-secondary)]">
-                              {branch?.name ?? activeCompany?.name ?? "--"}
+                              {branch?.name ?? (att.branchId ? att.branchId : activeCompany?.name ?? t("mainHq"))}
                             </td>
                             <td className="px-4 py-3 tabular-nums">
                               <div className="flex items-center gap-2">

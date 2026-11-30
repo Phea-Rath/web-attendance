@@ -27,17 +27,13 @@ import {
   fetchShiftsForDailies,
   fetchTimeSchedules,
 } from "@/lib/firebase/repositories/schedule";
-import {
-  fetchDepartments,
-  fetchHolidays,
-  fetchPositions,
-} from "@/lib/firebase/repositories/org";
+import { fetchDepartments, fetchHolidays, fetchPositions } from "@/lib/firebase/repositories/org";
+import { fetchAllCompanyBranchMembers } from "@/lib/firebase/repositories/branch";
 import {
   calculateAbsentRangeRecords,
-  effectiveDayShifts,
+  countScheduledShiftsInRange,
   enumerateDates,
-  indexScheduleOverrides,
-  isDateWithinEmploymentBounds,
+  HQ_BRANCH_FILTER,
   type AbsentEmployeeRecord,
 } from "@/lib/domain/reports";
 import { formatDateDisplay, toYmd } from "@/lib/utils/time";
@@ -87,7 +83,7 @@ function resolveAbsentPeriod(
 }
 
 export default function AbsentsPage() {
-  const { activeCompany } = useCompany();
+  const { activeCompany, branches } = useCompany();
   const { lang, t } = useI18n();
 
   const [mode, setMode] = useState<AbsentRangeMode>("day");
@@ -96,16 +92,29 @@ export default function AbsentsPage() {
     toYmd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
   );
   const [customEnd, setCustomEnd] = useState(() => toYmd(new Date()));
+  const [branchId, setBranchId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [employeeId, setEmployeeId] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const [records, setRecords] = useState<AbsentEmployeeRecord[]>([]);
   const [employees, setEmployees] = useState<EmployeeWithProfile[]>([]);
   const [departments, setDepartments] = useState<Array<{ id: string; name?: string | null }>>([]);
   const [holidaysInRange, setHolidaysInRange] = useState<Holiday[]>([]);
-  const [totalScheduledShiftsCount, setTotalScheduledShiftsCount] = useState(0);
+  const [rawAbsentData, setRawAbsentData] = useState<{
+    emps: EmployeeWithProfile[];
+    atts: Awaited<ReturnType<typeof fetchAttendancesByCompanyDateRange>>;
+    dailies: Awaited<ReturnType<typeof fetchDailySchedulesForCompany>>;
+    shifts: Awaited<ReturnType<typeof fetchShiftsForDailies>>;
+    slots: Awaited<ReturnType<typeof fetchTimeSchedules>>;
+    holidays: Holiday[];
+    depts: Awaited<ReturnType<typeof fetchDepartments>>;
+    positions: Awaited<ReturnType<typeof fetchPositions>>;
+    overrides: Awaited<ReturnType<typeof fetchScheduleOverrides>>;
+    requests: Awaited<ReturnType<typeof fetchRequestsForEmployees>>;
+    leaveDetails: Awaited<ReturnType<typeof fetchLeaveDetailsForRequests>>;
+    branchMembersByBranch: Record<string, string[]>;
+  } | null>(null);
 
   const period = useMemo(
     () => resolveAbsentPeriod(mode, dateStr, customStart, customEnd),
@@ -117,74 +126,33 @@ export default function AbsentsPage() {
     if (!companyId) return;
     setLoading(true);
     try {
-      const [emps, atts, dailies, slots, holidays, depts, positions, overrides] =
-        await Promise.all([
-          fetchEmployeesWithProfiles(companyId),
-          fetchAttendancesByCompanyDateRange(companyId, period.start, period.end),
-          fetchDailySchedulesForCompany(companyId),
-          fetchTimeSchedules(),
-          fetchHolidays(companyId),
-          fetchDepartments(),
-          fetchPositions(),
-          fetchScheduleOverrides(companyId, toYmd(period.start), toYmd(period.end)),
-        ]);
+      const [
+        emps,
+        atts,
+        dailies,
+        slots,
+        holidays,
+        depts,
+        positions,
+        overrides,
+        branchMembersByBranch,
+      ] = await Promise.all([
+        fetchEmployeesWithProfiles(companyId),
+        fetchAttendancesByCompanyDateRange(companyId, period.start, period.end),
+        fetchDailySchedulesForCompany(companyId),
+        fetchTimeSchedules(),
+        fetchHolidays(companyId),
+        fetchDepartments(),
+        fetchPositions(),
+        fetchScheduleOverrides(companyId, toYmd(period.start), toYmd(period.end)),
+        fetchAllCompanyBranchMembers(companyId),
+      ]);
 
       const [shifts, requests] = await Promise.all([
         fetchShiftsForDailies(dailies.map((d) => d.id)),
         fetchRequestsForEmployees(emps.map((e) => e.employee.id)),
       ]);
       const leaveDetails = await fetchLeaveDetailsForRequests(requests.map((r) => r.id));
-
-      const calculated = calculateAbsentRangeRecords({
-        startDate: period.start,
-        endDate: period.end,
-        employees: emps,
-        attendances: atts,
-        requests,
-        leaveDetails,
-        dailySchedules: dailies,
-        shifts,
-        timeSchedules: slots,
-        holidays,
-        departments: depts,
-        positions,
-        scheduleOverrides: overrides,
-      });
-
-      const activeDays = enumerateDates(period.start, period.end).filter(
-        (d) =>
-          d.getTime() <= Date.now() &&
-          !holidays.some((h) => isHolidayType(h) && holidayCoversDate(h, d)),
-      );
-      let scheduledTotal = 0;
-      const overridesByKey = indexScheduleOverrides(overrides);
-      const shiftById = Object.fromEntries(shifts.map((s) => [s.id, s]));
-      activeDays.forEach((d) => {
-        const dayName = [
-          "sunday",
-          "monday",
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-        ][d.getDay()];
-        emps.forEach((item) => {
-          if (!item.employee.isActive || item.employee.isDeleted) return;
-          if (!isDateWithinEmploymentBounds(item.employee, d)) return;
-          const ds = dailies.find(
-            (x) =>
-              x.employeeInCompanyId === item.employee.id &&
-              x.dayName?.toLowerCase() === dayName,
-          );
-          // With approved shift swaps applied.
-          scheduledTotal += effectiveDayShifts(
-            ds ? shifts.filter((s) => s.dailyId === ds.id) : [],
-            overridesByKey[`${item.employee.id}_${toYmd(d)}`],
-            shiftById,
-          ).length;
-        });
-      });
 
       const rangeHolidays = holidays.filter((h) =>
         isHolidayType(h) &&
@@ -193,9 +161,21 @@ export default function AbsentsPage() {
 
       setEmployees(emps);
       setDepartments(depts);
-      setRecords(calculated);
       setHolidaysInRange(rangeHolidays);
-      setTotalScheduledShiftsCount(scheduledTotal);
+      setRawAbsentData({
+        emps,
+        atts,
+        dailies,
+        shifts,
+        slots,
+        holidays,
+        depts,
+        positions,
+        overrides,
+        requests,
+        leaveDetails,
+        branchMembersByBranch,
+      });
     } catch (err) {
       console.error("Failed to load absents:", err);
     } finally {
@@ -209,6 +189,45 @@ export default function AbsentsPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCompany?.id, period.start.getTime(), period.end.getTime()]);
+
+  const records = useMemo(() => {
+    if (!rawAbsentData) return [];
+    return calculateAbsentRangeRecords({
+      startDate: period.start,
+      endDate: period.end,
+      employees: rawAbsentData.emps,
+      attendances: rawAbsentData.atts,
+      requests: rawAbsentData.requests,
+      leaveDetails: rawAbsentData.leaveDetails,
+      dailySchedules: rawAbsentData.dailies,
+      shifts: rawAbsentData.shifts,
+      timeSchedules: rawAbsentData.slots,
+      holidays: rawAbsentData.holidays,
+      branches,
+      branchMembersByBranch: rawAbsentData.branchMembersByBranch,
+      branchId: branchId || null,
+      departments: rawAbsentData.depts,
+      positions: rawAbsentData.positions,
+      scheduleOverrides: rawAbsentData.overrides,
+    });
+  }, [rawAbsentData, branches, branchId, period.start, period.end]);
+
+  const totalScheduledShiftsCount = useMemo(() => {
+    if (!rawAbsentData) return 0;
+    return countScheduledShiftsInRange({
+      startDate: period.start,
+      endDate: period.end,
+      employees: rawAbsentData.emps,
+      attendances: rawAbsentData.atts,
+      dailySchedules: rawAbsentData.dailies,
+      shifts: rawAbsentData.shifts,
+      holidays: rawAbsentData.holidays,
+      branches,
+      branchMembersByBranch: rawAbsentData.branchMembersByBranch,
+      branchId: branchId || null,
+      scheduleOverrides: rawAbsentData.overrides,
+    });
+  }, [rawAbsentData, branches, branchId, period.start, period.end]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -363,7 +382,26 @@ export default function AbsentsPage() {
           )}
         </div>
 
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
+          <AppleSelect
+            label={t("branches")}
+            value={branchId}
+            onChange={(e) => {
+              setBranchId(e.target.value);
+              setEmployeeId("");
+            }}
+          >
+            <option value="">{t("allBranchesAndHq")}</option>
+            <option value={HQ_BRANCH_FILTER}>{t("mainHq")}</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </AppleSelect>
+        </div>
+
+        <div className="md:col-span-2">
           <AppleSelect
             label={t("department")}
             value={departmentId}
@@ -378,7 +416,7 @@ export default function AbsentsPage() {
           </AppleSelect>
         </div>
 
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
           <AppleSelect
             label={t("employee")}
             value={employeeId}
@@ -523,6 +561,7 @@ export default function AbsentsPage() {
                           </Link>
                           <p className="text-xs text-[var(--text-secondary)]">
                             {rec.departmentName} · {rec.positionName}
+                            {rec.branchName && rec.branchName !== "--" ? ` · ${rec.branchName}` : ""}
                           </p>
                           <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
                             {t("missed")}{" "}

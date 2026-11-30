@@ -102,7 +102,7 @@ function LoginContent() {
         .catch(() => {});
     }, 3000);
     return () => clearInterval(interval);
-  }, [showVerifyView, user, refreshAuthUser, router, toast]);
+  }, [showVerifyView, user, refreshAuthUser, router, toast, t]);
 
   const formatErr = (err: unknown): string => {
     if (err instanceof ApiRejectedError) return err.message;
@@ -484,7 +484,7 @@ function LoginContent() {
                 <div className="relative flex items-center py-1">
                   <div className="flex-1 border-t apple-hairline" />
                   <span className="px-3 text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                    OR
+                    {t("orDivider")}
                   </span>
                   <div className="flex-1 border-t apple-hairline" />
                 </div>

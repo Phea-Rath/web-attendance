@@ -59,8 +59,8 @@ const CALCULATION_GUIDE_ROWS: Array<{
   },
   {
     metric: "Leave Days (ថ្ងៃច្បាប់សរុប)",
-    source: "Leaves & Penalties",
-    desc: "បូកសរុបច្បាប់ Approved (រួមទាំងការសុំច្បាប់តាមវេន) និងយឺត/ចេញមុន >= ១០ នាទីដែលគ្មានការអនុម័ត (Unapproved / workingHour*60)។ / Approved fractional leaves + >=10m unapproved penalty minutes.",
+    source: "Approved Leave Requests",
+    desc: "បូកសរុបច្បាប់ Approved (ពេញមួយថ្ងៃ ឬតាមវេនការងារ) តែប៉ុណ្ណោះ ដោយមិនកាត់នាទីយឺត ឬចេញមុនឡើយ។ / Approved leave requests only (full-day or fractional shift leave).",
   },
   {
     metric: "Late Times / Minutes (យឺត)",
@@ -79,8 +79,8 @@ const CALCULATION_GUIDE_ROWS: Array<{
   },
   {
     metric: "OT Hour (ម៉ោងថែមម៉ោង)",
-    source: "OT Requests & Extra Stay",
-    desc: "បូកសរុបនាទីថែមម៉ោងពីសំណើ OT Approved និងស្កេនចេញយឺត ដោយគិតជាម៉ោងពេញចាប់ពី ៦០ នាទីឡើងទៅ floor(mins/60)។ / Approved OT + extra minutes >= 60m floored per day.",
+    source: "Approved OT Requests",
+    desc: "បូកសរុបនាទីថែមម៉ោងពីសំណើ OT ដែល Approved តែប៉ុណ្ណោះ ដោយគិតជាម៉ោងពេញចាប់ពី ៦០ នាទីឡើងទៅ floor(mins/60)។ / Approved OT requests only, counted as whole hours >= 60m per day.",
   },
   {
     metric: "Performance Rating (ផ្កាយ)",
@@ -92,9 +92,10 @@ const CALCULATION_GUIDE_ROWS: Array<{
 export async function buildCompanyReportExcelWorkbook(params: {
   companyName: string;
   periodLabel: string;
+  branchLabel?: string;
   summaries: ReportEmployeeSummary[];
 }): Promise<{ blob: Blob; filename: string }> {
-  const { companyName, periodLabel, summaries } = params;
+  const { companyName, periodLabel, branchLabel, summaries } = params;
   const wb = new ExcelJS.Workbook();
   wb.creator = "Chomnenh Attendance Admin Web";
   wb.created = new Date();
@@ -103,11 +104,14 @@ export async function buildCompanyReportExcelWorkbook(params: {
   const reportSheet = wb.addWorksheet("Attendance Report");
   const maxShifts = Math.max(1, ...summaries.map((s) => s.maxDayShifts || 1));
 
-  const titleRow = reportSheet.addRow([`${companyName} — Attendance Report`]);
+  const titleRow = reportSheet.addRow([
+    `${companyName}${branchLabel ? ` (${branchLabel})` : ""} — Attendance Report`,
+  ]);
   titleRow.font = { bold: true, size: 15, color: { argb: "FF1A2B4C" } };
   reportSheet.addRow([`Period: ${periodLabel}`]);
   reportSheet.addRow([
     `Employees Included: ${summaries.length}`,
+    branchLabel ? `Branch: ${branchLabel}` : "Branch: All",
     `Generated: ${new Date().toLocaleDateString("en-US")}`,
   ]);
 
@@ -173,6 +177,7 @@ export async function buildCompanyReportExcelWorkbook(params: {
     "Day",
     "Employee Name",
     "Staff ID",
+    "Branch",
     ...shiftHeaders,
     "Late (m)",
     "Early (m)",
@@ -213,6 +218,7 @@ export async function buildCompanyReportExcelWorkbook(params: {
       log.dayName,
       log.empName ?? "",
       log.staffId || "-",
+      log.branchName || "--",
       ...paddedCells,
       log.lateMinutes || 0,
       log.earlyInMinutes || 0,
@@ -234,11 +240,37 @@ export async function buildCompanyReportExcelWorkbook(params: {
     col.width = i === reportHeader.cellCount - 1 ? 28 : 16;
   });
   reportSheet.getColumn(3).width = 24;
+  reportSheet.getColumn(5).width = 18;
 
   // Sheet 2: Employee Summary
+  addEmployeeSummaryWorksheet(wb, { companyName, periodLabel, branchLabel, summaries });
+
+  // Sheet 3: Bilingual Calculation Guide
+  addCalculationGuideWorksheet(wb);
+
+  const buffer = await wb.xlsx.writeBuffer();
+  return {
+    blob: makeExcelBlob(buffer),
+    filename: buildSafeReportFilename(companyName, "Attendance_Report.xlsx"),
+  };
+}
+
+function addEmployeeSummaryWorksheet(
+  wb: ExcelJS.Workbook,
+  params: {
+    companyName: string;
+    periodLabel: string;
+    branchLabel?: string;
+    summaries: ReportEmployeeSummary[];
+  },
+) {
+  const { companyName, periodLabel, branchLabel, summaries } = params;
   const summarySheet = wb.addWorksheet("Employee Summary");
-  summarySheet.addRow([`${companyName} — Employee Summary (${periodLabel})`]);
+  summarySheet.addRow([
+    `${companyName}${branchLabel ? ` (${branchLabel})` : ""} — Employee Summary (${periodLabel})`,
+  ]);
   summarySheet.getRow(1).font = { bold: true, size: 14, color: { argb: "FF1A2B4C" } };
+  summarySheet.addRow([`Employees: ${summaries.length} · Generated: ${new Date().toLocaleDateString("en-US")}`]);
   summarySheet.addRow([]);
 
   const headerRow = summarySheet.addRow([
@@ -247,6 +279,7 @@ export async function buildCompanyReportExcelWorkbook(params: {
     "Staff ID",
     "Department",
     "Position",
+    "Branch",
     "Working Days",
     "Present (Days)",
     "Late (Times)",
@@ -276,6 +309,7 @@ export async function buildCompanyReportExcelWorkbook(params: {
       s.staffId || "-",
       s.departmentName,
       s.positionName,
+      s.branchName || "--",
       s.workingDays,
       s.presentDays,
       s.lateCount,
@@ -299,13 +333,43 @@ export async function buildCompanyReportExcelWorkbook(params: {
     }
   });
 
+  // Totals footer row
+  const totalsRow = summarySheet.addRow([
+    "",
+    `Total (${summaries.length} Staff)`,
+    "",
+    "",
+    "",
+    "",
+    summaries.reduce((a, s) => a + s.workingDays, 0),
+    summaries.reduce((a, s) => a + s.presentDays, 0),
+    summaries.reduce((a, s) => a + s.lateCount, 0),
+    summaries.reduce((a, s) => a + s.lateMinutes, 0),
+    summaries.reduce((a, s) => a + s.earlyTimes, 0),
+    summaries.reduce((a, s) => a + s.earlyMinutes, 0),
+    summaries.reduce((a, s) => a + s.earlyOutCount, 0),
+    summaries.reduce((a, s) => a + s.earlyOutMinutes, 0),
+    summaries.reduce((a, s) => a + s.absentCount, 0),
+    Math.round(summaries.reduce((a, s) => a + s.leaveCount, 0) * 1000) / 1000,
+    Math.round(summaries.reduce((a, s) => a + s.otHours, 0) * 100) / 100,
+    Math.round(summaries.reduce((a, s) => a + s.oooHours, 0) * 100) / 100,
+    Math.round(summaries.reduce((a, s) => a + s.totalWorkedHours, 0) * 100) / 100,
+    "",
+    "",
+  ]);
+  totalsRow.eachCell((cell) => {
+    cell.fill = STRIPE_FILL;
+    cell.font = { bold: true, color: { argb: "FF1A2B4C" } };
+  });
+
   summarySheet.columns.forEach((col) => {
     col.width = 15;
   });
   summarySheet.getColumn(1).width = 6;
   summarySheet.getColumn(2).width = 24;
+}
 
-  // Sheet 3: Bilingual Calculation Guide
+function addCalculationGuideWorksheet(wb: ExcelJS.Workbook) {
   const guideSheet = wb.addWorksheet("Calculation Guide");
   const guideTitle = guideSheet.addRow([
     "NOTES & CALCULATION GUIDE / កំណត់សម្គាល់ និងរូបមន្តគណនា",
@@ -336,17 +400,40 @@ export async function buildCompanyReportExcelWorkbook(params: {
   guideSheet.getColumn(2).width = 30;
   guideSheet.getColumn(3).width = 26;
   guideSheet.getColumn(4).width = 72;
+}
 
+export async function buildCompanySummaryExcelWorkbook(params: {
+  companyName: string;
+  periodLabel: string;
+  branchLabel?: string;
+  summaries: ReportEmployeeSummary[];
+}): Promise<{ blob: Blob; filename: string }> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Chomnenh Attendance Admin Web";
+  wb.created = new Date();
+  addEmployeeSummaryWorksheet(wb, params);
+  addCalculationGuideWorksheet(wb);
   const buffer = await wb.xlsx.writeBuffer();
   return {
     blob: makeExcelBlob(buffer),
-    filename: buildSafeReportFilename(companyName, "Attendance_Report.xlsx"),
+    filename: buildSafeReportFilename(params.companyName, "Attendance_Summary.xlsx"),
   };
+}
+
+export async function exportCompanySummaryExcel(params: {
+  companyName: string;
+  periodLabel: string;
+  branchLabel?: string;
+  summaries: ReportEmployeeSummary[];
+}) {
+  const { blob, filename } = await buildCompanySummaryExcelWorkbook(params);
+  triggerBlobDownload(blob, filename);
 }
 
 export async function exportCompanyReportExcel(params: {
   companyName: string;
   periodLabel: string;
+  branchLabel?: string;
   summaries: ReportEmployeeSummary[];
 }) {
   const { blob, filename } = await buildCompanyReportExcelWorkbook(params);
@@ -356,6 +443,7 @@ export async function exportCompanyReportExcel(params: {
 export async function shareCompanyReportExcel(params: {
   companyName: string;
   periodLabel: string;
+  branchLabel?: string;
   summaries: ReportEmployeeSummary[];
 }): Promise<{
   outcome: "shared" | "cancelled" | "fallback";

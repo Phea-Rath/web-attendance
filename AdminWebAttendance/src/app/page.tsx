@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useAuth } from "@/providers/AuthProvider";
 import { useCompany } from "@/providers/CompanyProvider";
+import { useI18n } from "@/providers/I18nProvider";
 
 export default function HomeSplashPage() {
   const router = useRouter();
   const { user, loading: authLoading, emailVerificationPending } = useAuth();
   const { loadingCompanies, isExpired, companies } = useCompany();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (authLoading) return;
@@ -48,10 +50,10 @@ export default function HomeSplashPage() {
         </div>
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-            Chomnenh Attendance
+            {t("appName")}
           </h1>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Preparing your workspace...
+            {t("preparingWorkspace")}
           </p>
         </div>
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033] dark:border-white/25 dark:border-t-[#d4af37]" />

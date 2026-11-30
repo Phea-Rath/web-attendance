@@ -100,7 +100,7 @@ export function ShareSheetModal({
           triggerBlobDownload(data.blob, data.fileName);
         }
         toast.info(
-          "Your browser does not allow attaching files via Web Share — the file has been downloaded so you can send it directly.",
+          t("shareNoFileAttach"),
         );
       }
     } finally {
@@ -112,7 +112,7 @@ export function ShareSheetModal({
     if (data.blob && data.fileName) {
       triggerBlobDownload(data.blob, data.fileName);
       toast.info(
-        `Downloaded ${data.fileName}. Attach it inside ${channelName}.`,
+        t("shareDownloadedAttach", { file: data.fileName, channel: channelName }),
       );
     }
   };
@@ -123,7 +123,7 @@ export function ShareSheetModal({
     if (ok) {
       toast.success(t("imageCopied"));
     } else {
-      toast.warning("Image clipboard copy is not supported in this browser.");
+      toast.warning(t("imageClipboardUnsupported"));
     }
   };
 
@@ -132,7 +132,7 @@ export function ShareSheetModal({
     if (ok) {
       toast.success(t("copiedToClipboard"));
     } else {
-      toast.error("Unable to copy text.");
+      toast.error(t("copyTextFailed"));
     }
   };
 

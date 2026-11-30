@@ -31,33 +31,34 @@ function extractYoutubeEmbed(url: string): string | null {
   return null;
 }
 
+// step / detail are message keys.
 const WALKTHROUGHS = {
   schedules: [
     {
-      step: "1. Create Reusable Time Slots",
-      detail: "Open Schedules → Time Slots to define standard shifts (e.g. 08:00–12:00, 13:00–17:00, or overnight 22:00–06:00).",
+      step: "tutS1",
+      detail: "tutS1D",
     },
     {
-      step: "2. Assign Employees & Branches",
-      detail: "In Weekly Shift Assignment, select a branch per shift and assign slots across Mon–Sun. Overnight shifts and overlaps are checked automatically.",
+      step: "tutS2",
+      detail: "tutS2D",
     },
     {
-      step: "3. Copy Templates Across Staff",
-      detail: "Use Copy from Employee to replicate an existing staff member's full weekly schedule to new hires in one click.",
+      step: "tutS3",
+      detail: "tutS3D",
     },
   ],
   groups: [
     {
-      step: "1. Create a Group or Event",
-      detail: "Open Groups → New Group to set up Event, Overtime, or Field Work tracking with a date window and approved members.",
+      step: "tutG1",
+      detail: "tutG1D",
     },
     {
-      step: "2. Configure & Print Group QR",
-      detail: "Open Group QR Poster to toggle late/early-out reason prompts or rating collection, then download or share the PNG poster.",
+      step: "tutG2",
+      detail: "tutG2D",
     },
     {
-      step: "3. Admin Check-In & Matrix Export",
-      detail: "Record batch In/Out/Full Day punches directly from Group Check-In and export a multi-day Attendance Matrix Excel sheet.",
+      step: "tutG3",
+      detail: "tutG3D",
     },
   ],
 };
@@ -75,35 +76,35 @@ export default function TutorialsPage() {
 
   const items: Array<{ title: string; desc: string; url: string }> = [
     {
-      title: "Attendance & QR Check-In",
-      desc: "Set up branches, company QR posters, and monitor daily scans.",
+      title: t("tutAttTitle"),
+      desc: t("tutAttDesc"),
       url: about.attVideoUrl,
     },
     {
-      title: "Employee Join Approvals",
-      desc: "Invite employees via company QR and approve seat requests.",
+      title: t("tutJoinTitle"),
+      desc: t("tutJoinDesc"),
       url: about.joinVideoUrl,
     },
     {
-      title: "Schedules & Time Slots",
-      desc: "Build reusable time slots and assign weekly staff schedules.",
+      title: t("tutSchTitle"),
+      desc: t("tutSchDesc"),
       url: about.scheduleVideoUrl,
     },
     {
-      title: "Leave, Overtime & Reasons",
-      desc: "Review leave/overtime approvals and employee attendance reasons.",
+      title: t("tutLeaveTitle"),
+      desc: t("tutLeaveDesc"),
       url: about.requestVideoUrl,
     },
     {
-      title: "Groups & Event Check-In",
-      desc: "Run overtime teams, field work, or events with custom group QRs.",
+      title: t("tutGroupTitle"),
+      desc: t("tutGroupDesc"),
       url: about.groupVideoUrl,
     },
     ...Object.entries(about.promotVideoUrl ?? {})
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([title, url]) => ({
         title,
-        desc: "Chomnenh platform feature guide",
+        desc: t("tutPromoDesc"),
         url,
       })),
   ];
@@ -115,7 +116,7 @@ export default function TutorialsPage() {
           {t("tutorials")}
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Step-by-step video guides and interactive walkthroughs for Chomnenh Attendance.
+          {t("tutSubtitle")}
         </p>
       </div>
 
@@ -143,7 +144,7 @@ export default function TutorialsPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1A2B4C] text-white dark:bg-[#0a84ff]">
                 <Play className="h-3.5 w-3.5 ml-0.5" />
               </span>
-              <span>{item.url?.trim() ? "Watch Video" : "Coming Soon"}</span>
+              <span>{item.url?.trim() ? t("watchVideo") : t("comingSoon")}</span>
             </div>
           </GlassCard>
         ))}
@@ -154,18 +155,18 @@ export default function TutorialsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-[var(--text-primary)]">
-              Interactive Setup Walkthrough
+              {t("tutWalkthrough")}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Quick workflow checklist for core HR modules.
+              {t("tutWalkthroughSub")}
             </p>
           </div>
           <SegmentedControl
             value={guideTab}
             onChange={(v) => setGuideTab(v as "schedules" | "groups")}
             options={[
-              { value: "schedules", label: "Schedules Setup" },
-              { value: "groups", label: "Groups & Events" },
+              { value: "schedules", label: t("tutTabSchedules") },
+              { value: "groups", label: t("tutTabGroups") },
             ]}
           />
         </div>
@@ -182,10 +183,10 @@ export default function TutorialsPage() {
                 ) : (
                   <UsersRound className="h-4 w-4 text-[#C6A033]" />
                 )}
-                <span>{w.step}</span>
+                <span>{t(w.step)}</span>
               </div>
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                {w.detail}
+                {t(w.detail)}
               </p>
             </div>
           ))}
@@ -194,7 +195,7 @@ export default function TutorialsPage() {
         <div className="flex justify-end">
           <Link href={guideTab === "schedules" ? "/schedules/shifts" : "/groups"}>
             <AppleButton size="sm" variant="secondary">
-              Open {guideTab === "schedules" ? "Weekly Shifts" : "Groups"}
+              {guideTab === "schedules" ? t("openWeeklyShifts") : t("openGroups")}
             </AppleButton>
           </Link>
         </div>
@@ -223,7 +224,7 @@ export default function TutorialsPage() {
               rel="noopener noreferrer"
               className="text-sm font-semibold text-[#007aff] underline"
             >
-              Open {activeVideo.url}
+              {t("openUrl", { url: activeVideo.url })}
             </a>
           )
         )}
@@ -232,7 +233,7 @@ export default function TutorialsPage() {
       <ModalSheet
         open={Boolean(comingSoonTitle)}
         onClose={() => setComingSoonTitle(null)}
-        title={comingSoonTitle ?? "Video Tutorial"}
+        title={comingSoonTitle ?? t("videoTutorial")}
         maxWidth="max-w-sm"
       >
         <div className="space-y-4 py-2 text-center">
@@ -240,10 +241,10 @@ export default function TutorialsPage() {
             <Clock className="h-6 w-6" />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
-            This video tutorial is being prepared and will be available soon.
+            {t("tutComingSoonMsg")}
           </p>
           <AppleButton className="w-full" onClick={() => setComingSoonTitle(null)}>
-            Got It
+            {t("gotIt")}
           </AppleButton>
         </div>
       </ModalSheet>

@@ -100,9 +100,9 @@ export default function AttendanceDetailPage() {
   if (!att) {
     return (
       <GlassCard className="py-12 text-center">
-        <p className="text-sm text-[var(--text-secondary)]">Attendance record not found.</p>
+        <p className="text-sm text-[var(--text-secondary)]">{t("attRecordNotFound")}</p>
         <Link href="/attendances" className="mt-3 inline-block text-xs font-semibold text-[#007aff]">
-          ← Back to Attendance Logs
+          {t("backToAttLogs")}
         </Link>
       </GlassCard>
     );
@@ -117,36 +117,36 @@ export default function AttendanceDetailPage() {
         className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to {t("attendance")} Logs
+        {t("backToPage", { page: t("attLogsTitle") })}
       </Link>
 
       <GlassCard className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <ProfileAvatar
             src={emp?.profile?.profileUrl}
-            name={emp?.profile?.name ?? "Employee"}
+            name={emp?.profile?.name ?? t("employee")}
             size="lg"
           />
           <div>
             <h1 className="text-xl font-bold text-[var(--text-primary)]">
-              {emp?.profile?.name ?? "Employee"}
+              {emp?.profile?.name ?? t("employee")}
             </h1>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              {emp?.employee.staffId ? `Staff ID: ${emp.employee.staffId} · ` : ""}
+              {emp?.employee.staffId ? `${t("staffIdValue", { id: emp.employee.staffId })} · ` : ""}
               {emp?.profile?.phone ?? emp?.profile?.email ?? ""}
             </p>
             {scheduledSlot && (
               <p className="mt-1 text-xs font-medium text-[#C6A033] tabular-nums">
-                Scheduled Shift: {scheduledSlot.startTime} — {scheduledSlot.endTime}
+                {t("scheduledShiftValue", { start: scheduledSlot.startTime ?? "", end: scheduledSlot.endTime ?? "" })}
               </p>
             )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {att.isOffline && (
-            <StatusBadge label="Offline Synced" tone="orange" />
+            <StatusBadge label={t("offlineSynced")} tone="orange" />
           )}
-          {att.isApproved && <StatusBadge label="Approved" tone="green" />}
+          {att.isApproved && <StatusBadge label={t("approved")} tone="green" />}
         </div>
       </GlassCard>
 
@@ -164,7 +164,7 @@ export default function AttendanceDetailPage() {
           </p>
           {scheduledSlot?.startTime && (
             <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-              Scheduled In: {scheduledSlot.startTime}
+              {t("scheduledInValue", { time: scheduledSlot.startTime })}
             </p>
           )}
           {att.reasonIn && (
@@ -175,7 +175,7 @@ export default function AttendanceDetailPage() {
               <p className="mt-1 text-[var(--text-primary)]">{att.reasonIn}</p>
             </div>
           )}
-          {att.isApprovedIn && <StatusBadge label="Check-In Reason Approved" tone="green" />}
+          {att.isApprovedIn && <StatusBadge label={t("checkInReasonApproved")} tone="green" />}
         </GlassCard>
 
         <GlassCard className="space-y-3">
@@ -191,7 +191,7 @@ export default function AttendanceDetailPage() {
           </p>
           {scheduledSlot?.endTime && (
             <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-              Scheduled Out: {scheduledSlot.endTime}
+              {t("scheduledOutValue", { time: scheduledSlot.endTime })}
             </p>
           )}
           {att.reasonOut && (
@@ -202,12 +202,12 @@ export default function AttendanceDetailPage() {
               <p className="mt-1 text-[var(--text-primary)]">{att.reasonOut}</p>
             </div>
           )}
-          {att.isApprovedOut && <StatusBadge label="Check-Out Reason Approved" tone="green" />}
+          {att.isApprovedOut && <StatusBadge label={t("checkOutReasonApproved")} tone="green" />}
         </GlassCard>
       </div>
 
       <GlassCard className="space-y-3 text-xs">
-        <h3 className="text-sm font-bold text-[var(--text-primary)]">Scan Metadata</h3>
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">{t("scanMetadata")}</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
             <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
@@ -219,7 +219,7 @@ export default function AttendanceDetailPage() {
           </div>
           <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
             <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <Smartphone className="h-3.5 w-3.5" /> Device Code
+              <Smartphone className="h-3.5 w-3.5" /> {t("deviceCode")}
             </p>
             <p className="mt-1 font-mono font-semibold text-[var(--text-primary)] break-all">
               {att.currentDeviceCode ?? "--"}
@@ -227,10 +227,10 @@ export default function AttendanceDetailPage() {
           </div>
           <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
             <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-              <WifiOff className="h-3.5 w-3.5" /> Synced At
+              <WifiOff className="h-3.5 w-3.5" /> {t("syncedAt")}
             </p>
             <p className="mt-1 font-semibold tabular-nums text-[var(--text-primary)]">
-              {att.syncedAt ? formatDateTimeSeconds(att.syncedAt, lang) : "Realtime"}
+              {att.syncedAt ? formatDateTimeSeconds(att.syncedAt, lang) : t("realtime")}
             </p>
           </div>
         </div>

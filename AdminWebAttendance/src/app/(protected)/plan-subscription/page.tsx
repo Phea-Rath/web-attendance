@@ -74,7 +74,7 @@ export default function PlanSubscriptionPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const activeBranches = branches.filter((b) => b.isActive).length;
+  const activeBranches = branches.filter((b) => b.isActive).length + 1;
   const staffPct = userLimit > 0 ? Math.min(100, Math.round((staffCount / userLimit) * 100)) : 0;
   const branchPct =
     branchLimit > 0 ? Math.min(100, Math.round((activeBranches / branchLimit) * 100)) : 0;

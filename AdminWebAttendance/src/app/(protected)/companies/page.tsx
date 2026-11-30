@@ -758,7 +758,7 @@ export default function CompaniesPage() {
                     href="/branches"
                     icon={GitBranch}
                     label={t("branches")}
-                    current={branches.length}
+                    current={activeBranchesCount + 1}
                     limit={branchLimit}
                     suffix={t("activeCountParen", { count: activeBranchesCount })}
                     barColor="bg-[#34c759]"
