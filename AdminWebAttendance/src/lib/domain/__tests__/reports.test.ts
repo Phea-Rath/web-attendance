@@ -301,8 +301,8 @@ describe("reports & absent domain calculations", () => {
     expect(s.lateMinutes).toBe(24);
     expect(s.earlyTimes).toBe(1);
     expect(s.earlyMinutes).toBe(10);
-    // Approved leave requests only (0.5 half-day; unapproved late is not deducted).
-    expect(s.leaveCount).toBe(0.5);
+    // 0.5 (half-day) + 24 / 540 (Tuesday has no working_hour: its 9-hour shift)
+    expect(s.leaveCount).toBe(0.544);
     expect(s.otHours).toBe(1); // floor(90/60)
     expect(s.absentCount).toBe(0);
   });
@@ -487,13 +487,13 @@ describe("reports & absent domain calculations", () => {
     expect(s.lateMinutes).toBe(18);
     expect(s.earlyMinutes).toBe(0);
     expect(s.earlyOutMinutes).toBe(0);
-    // Unapproved late minutes are not deducted from leave days.
-    expect(s.leaveCount).toBe(0);
+    // 18 unapproved late minutes over an 11-hour day.
+    expect(s.leaveCount).toBe(0.027);
     // Late for the morning; the evening shift (after the scan out) is not covered.
     expect(s.onTimeShiftCount).toBe(0);
   });
 
-  describe("leave days (approved leaves only) & OT (approved requests only)", () => {
+  describe("leave days from unapproved late / D/E (>= 10m immediate) & OT", () => {
     // Monday 2026-06-01: 08:00 AM-12:00 PM and 01:00 PM-05:00 PM, no working_hour.
     const am = timeScheduleFromMap({ start_time: "08:00 AM", end_time: "12:00 PM" }, "t_am");
     const pm = timeScheduleFromMap({ start_time: "01:00 PM", end_time: "05:00 PM" }, "t_pm");
@@ -506,7 +506,7 @@ describe("reports & absent domain calculations", () => {
       shiftFromMap({ daily_id: "d_mon", time_id: "t_pm" }, "s_pm"),
     ];
     const at = (h: number, m: number) => new Date(2026, 5, 1, h, m, 0);
-    const scan = (id: string, shift: string, timeIn: Date, timeOut: Date, extra = {}) =>
+    const scan = (id: string, shift: string, timeIn: Date, timeOut: Date | null, extra = {}) =>
       attendanceFromMap(
         {
           company_id: "c1",
@@ -526,6 +526,7 @@ describe("reports & absent domain calculations", () => {
       attendanceRequests?: ReturnType<typeof attendanceRequestFromMap>[];
       requests?: ReturnType<typeof requestFromMap>[];
       timeRangeDetails?: ReturnType<typeof timeRangeDetailFromMap>[];
+      now?: Date;
     }) =>
       calculateEmployeeSummaries({
         startDate: at(0, 0),
@@ -543,22 +544,64 @@ describe("reports & absent domain calculations", () => {
         branches: [branch],
         departments: [dept],
         positions: [pos],
-        now: new Date(2026, 5, 2, 10, 0, 0),
+        now: opts.now ?? new Date(2026, 5, 2, 10, 0, 0),
       })[0];
 
-    it("does not deduct unapproved late or early-out minutes as leave days", () => {
-      const s = run({
+    it("judges each late / D/E on its own from 10 minutes", () => {
+      // Late 6m in both shifts: 12m total, neither event reaches 10m.
+      const under = run({
+        attendances: [
+          scan("a1", "s_am", at(8, 6), at(12, 0)),
+          scan("a2", "s_pm", at(13, 6), at(17, 0)),
+        ],
+      });
+      expect(under.lateMinutes).toBe(12);
+      expect(under.leaveCount).toBe(0);
+
+      // Late 48m + D/E 30m: (48 + 30) / 480 = 0.163
+      const over = run({
         attendances: [
           scan("a1", "s_am", at(8, 48), at(12, 0)),
           scan("a2", "s_pm", at(13, 0), at(16, 30)),
         ],
       });
-      expect(s.lateMinutes).toBe(48);
-      expect(s.earlyOutMinutes).toBe(30);
-      expect(s.leaveCount).toBe(0);
+      expect(over.lateMinutes).toBe(48);
+      expect(over.earlyOutMinutes).toBe(30);
+      expect(over.leaveCount).toBe(0.163);
     });
 
-    it("counts approved half-day leave without adding unapproved late penalties", () => {
+    it("deducts immediately on today's check-in without waiting for check-out or end of day", () => {
+      const s = run({
+        attendances: [scan("a1", "s_am", at(8, 24), null)],
+        now: at(9, 0), // Still same day, morning check-out hasn't happened yet
+      });
+      expect(s.lateMinutes).toBe(24);
+      expect(s.leaveCount).toBe(0.05); // 24 / 480 immediately
+    });
+
+    it("waives only the approved check type (in vs out) and skips holidays", () => {
+      const approvedInOnly = attendanceRequestFromMap(
+        { attendance_id: "a1", check_type: "in", status: "approved" },
+        "ar_in",
+      );
+      const s = run({
+        attendances: [scan("a1", "s_am", at(8, 24), at(11, 40))], // 24m late (approved), 20m D/E (unapproved)
+        attendanceRequests: [approvedInOnly],
+      });
+      expect(s.leaveCount).toBe(0.042); // 20 / 480 = 0.04166 -> 0.042
+
+      const holiday = holidayFromMap(
+        { company_id: "c1", holiday_name: "Royal Day", type: "holiday", start_date: at(0, 0), end_date: at(23, 0) },
+        "h1",
+      );
+      const onHoliday = run({
+        attendances: [scan("a1", "s_am", at(8, 48), at(12, 0))],
+        holidays: [holiday],
+      });
+      expect(onHoliday.leaveCount).toBe(0);
+    });
+
+    it("counts approved half-day leave plus unapproved late, capped at 1 day", () => {
       const leave = requestFromMap(
         { employee_in_company_id: "eic1", type: "leave", status: "approved", start_date: at(0, 0), end_date: at(23, 0) },
         "r_leave",
@@ -582,7 +625,7 @@ describe("reports & absent domain calculations", () => {
         now: new Date(2026, 5, 2, 10, 0, 0),
       })[0];
       expect(s.lateMinutes).toBe(60);
-      expect(s.leaveCount).toBe(0.5);
+      expect(s.leaveCount).toBe(0.625); // 0.5 + 60 / 480
     });
 
     it("ignores unapproved extra checkout stay when calculating OT", () => {

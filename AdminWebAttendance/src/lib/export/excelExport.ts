@@ -59,8 +59,8 @@ const CALCULATION_GUIDE_ROWS: Array<{
   },
   {
     metric: "Leave Days (ថ្ងៃច្បាប់សរុប)",
-    source: "Approved Leave Requests",
-    desc: "បូកសរុបច្បាប់ Approved (ពេញមួយថ្ងៃ ឬតាមវេនការងារ) តែប៉ុណ្ណោះ ដោយមិនកាត់នាទីយឺត ឬចេញមុនឡើយ។ / Approved leave requests only (full-day or fractional shift leave).",
+    source: "Leaves & Unapproved Late/D/E",
+    desc: "បូកសរុបច្បាប់ Approved និងកាត់ភ្លាមៗនូវនាទីយឺត ឬចេញមុន (D/E) ចាប់ពី >= ១០ នាទីឡើងទៅដែលគ្មានការអនុម័ត (Unapproved) ចែកនឹងម៉ោងធ្វើការក្នុងមួយថ្ងៃ (មិនចាំចប់ថ្ងៃឡើយ)។ / Approved leave requests plus immediate deduction for unapproved late or D/E >= 10m divided by day working minutes.",
   },
   {
     metric: "Late Times / Minutes (យឺត)",

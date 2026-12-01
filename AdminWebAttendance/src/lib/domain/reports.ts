@@ -908,6 +908,8 @@ export function calculateEmployeeSummaries(params: {
         let dayLateMin = 0;
         let dayEarlyMin = 0;
         let dayDepartEarlyMin = 0;
+        let dayUnapprovedLateMin = 0;
+        let dayUnapprovedDepartEarlyMin = 0;
         let dayWorkedMin = 0;
         let dayAbsentValue = 0;
         const shiftCells: ReportShiftCell[] = [];
@@ -1025,6 +1027,8 @@ export function calculateEmployeeSummaries(params: {
             dayLateMin += evalRes.lateMin;
             dayEarlyMin += evalRes.earlyInMin;
             dayDepartEarlyMin += evalRes.departEarlyMin;
+            dayUnapprovedLateMin += evalRes.unapprovedLateMin;
+            dayUnapprovedDepartEarlyMin += evalRes.unapprovedDepartEarlyMin;
             dayWorkedMin += evalRes.workedMin;
             // On time covers every shift of the day; late still covers the
             // later shifts, since the employee was already at work.
@@ -1060,6 +1064,8 @@ export function calculateEmployeeSummaries(params: {
               dayLateMin += evalRes.lateMin;
               dayEarlyMin += evalRes.earlyInMin;
               dayDepartEarlyMin += evalRes.departEarlyMin;
+              dayUnapprovedLateMin += evalRes.unapprovedLateMin;
+              dayUnapprovedDepartEarlyMin += evalRes.unapprovedDepartEarlyMin;
               dayWorkedMin += evalRes.workedMin;
               if (evalRes.isOnTimeShift) onTimeShiftCount += 1;
               if (evalRes.remark) dayRemarks.push(evalRes.remark);
@@ -1090,11 +1096,18 @@ export function calculateEmployeeSummaries(params: {
           absentCount += 1;
         }
 
-        // Leave Days count approved leave requests only (no unapproved late/early-out deduction).
-        if (hasOutOfOffice && leaveReqs.length === 0) {
+        // Unapproved late / D/E (each >= 10 minutes) immediately deducts a fraction
+        // of a day: minutes / the day's working minutes (not waiting for end of day).
+        if (!hasOutOfOffice) {
+          const totalUnapprovedMin = dayUnapprovedLateMin + dayUnapprovedDepartEarlyMin;
+          if (totalUnapprovedMin > 0 && !dayHoliday) {
+            dayLeaveCount +=
+              totalUnapprovedMin / dayWorkingMinutes(dayWorkingHour, dayShifts, timeMap, day);
+          }
+        } else if (leaveReqs.length === 0) {
           dayLeaveCount = 0;
         }
-        // Approved leave never exceeds one day.
+        // Approved leave plus deductions never exceeds one day.
         dayLeaveCount = Math.min(1, dayLeaveCount);
 
         if (dayLeaveCount > 0) {
