@@ -27,6 +27,7 @@ import type { Attendance, TimeSchedule } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function formatDateTimeSeconds(date: Date | null | undefined, lang: "en" | "km"): string {
   if (!date) return "--";
@@ -92,7 +93,7 @@ export default function AttendanceDetailPage() {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+        <ChomnenhLoader />
       </div>
     );
   }

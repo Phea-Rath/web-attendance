@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarClock, Clock, Play, UsersRound } from "lucide-react";
 import { useI18n } from "@/providers/I18nProvider";
 import { fetchAboutSystems } from "@/lib/firebase/repositories/plan";
+import { parseTutorialEntries } from "@/lib/utils/tutorials";
 import { DEFAULT_ABOUT_SYSTEMS, type AboutSystems } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
@@ -100,13 +101,11 @@ export default function TutorialsPage() {
       desc: t("tutGroupDesc"),
       url: about.groupVideoUrl,
     },
-    ...Object.entries(about.promotVideoUrl ?? {})
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([title, url]) => ({
-        title,
-        desc: t("tutPromoDesc"),
-        url,
-      })),
+    ...parseTutorialEntries(about.promotVideoUrl).map((entry) => ({
+      title: entry.title,
+      desc: t("tutPromoDesc"),
+      url: entry.url,
+    })),
   ];
 
   return (

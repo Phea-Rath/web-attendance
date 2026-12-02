@@ -19,6 +19,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
 import { AppleInput, AppleSelect } from "@/components/ui/AppleInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 interface DiscoveredChat {
   id: string;
@@ -279,7 +280,7 @@ export default function TelegramServicePage() {
 
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader size="sm" />
         </div>
       ) : (
         <GlassCard>

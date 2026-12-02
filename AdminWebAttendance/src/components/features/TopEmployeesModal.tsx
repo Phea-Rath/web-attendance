@@ -14,6 +14,7 @@ import {
   type TopEmployeePeriod,
   type TopEmployeeScore,
 } from "@/lib/firebase/repositories/employee";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export function TopEmployeesModal({
   open,
@@ -81,7 +82,7 @@ export function TopEmployeesModal({
 
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+            <ChomnenhLoader size="sm" />
           </div>
         ) : scores.length === 0 ? (
           <div className="py-10 text-center text-sm text-[var(--text-secondary)]">

@@ -11,6 +11,7 @@ import { getPendingOtpState, setPendingOtpState } from "@/lib/firebase/otpStore"
 import { ApiRejectedError } from "@/lib/api/client";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function VerifyOtpContent() {
   const router = useRouter();
@@ -227,7 +228,7 @@ export default function VerifyOtpPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader size="sm" />
         </div>
       }
     >

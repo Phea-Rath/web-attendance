@@ -119,6 +119,85 @@ body {
   margin: 0.75em 0;
 }
 
+@keyframes chomnenh-draw-top {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  35%, 82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  95%, 100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes chomnenh-draw-bottom {
+  0%, 22% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  23% {
+    opacity: 1;
+  }
+  62%, 82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  95%, 100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes chomnenh-fill-bloom {
+  0%, 58% {
+    opacity: 0;
+  }
+  75%, 86% {
+    opacity: 1;
+  }
+  98%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes chomnenh-shimmer-sweep {
+  0%, 62% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.7;
+  }
+  88%, 100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-chomnenh-draw-top {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chomnenh-draw-top 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-chomnenh-draw-bottom {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chomnenh-draw-bottom 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-chomnenh-fill-bloom {
+  animation: chomnenh-fill-bloom 2.4s ease-in-out infinite;
+}
+
+.animate-chomnenh-shimmer {
+  animation: chomnenh-shimmer-sweep 2.4s ease-in-out infinite;
+}
+
 @media print {
   .no-print {
     display: none !important;

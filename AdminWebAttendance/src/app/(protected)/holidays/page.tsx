@@ -21,6 +21,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 const PRESET_COLORS = [
   "#FF3B30",
@@ -306,7 +307,7 @@ export default function HolidaysPage() {
 
         {loading ? (
           <div className="flex justify-center py-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+            <ChomnenhLoader size="sm" />
           </div>
         ) : (
           <div className="grid grid-cols-7 gap-1.5">

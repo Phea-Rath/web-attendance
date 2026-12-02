@@ -41,6 +41,7 @@ import { AppleInput, AppleSelect } from "@/components/ui/AppleInput";
 import { AppleButton } from "@/components/ui/AppleButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function EmployeeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -177,7 +178,7 @@ export default function EmployeeDetailPage() {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+        <ChomnenhLoader />
       </div>
     );
   }

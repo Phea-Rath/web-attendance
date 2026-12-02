@@ -40,6 +40,7 @@ import { AppleButton } from "@/components/ui/AppleButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 type NotifCategory =
   | "all"
@@ -345,7 +346,7 @@ export default function NotificationsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState

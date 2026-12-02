@@ -72,6 +72,7 @@ import {
   ShareSheetModal,
   type SharePayloadData,
 } from "@/components/ui/ShareSheetModal";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 type PeriodKey = "ThisMonth" | "LastMonth" | "ThisWeek" | "Today" | "ThisYear" | "Custom";
 
@@ -872,7 +873,7 @@ export default function ReportsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : filteredSummaries.length === 0 ? (
         <EmptyState

@@ -48,6 +48,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 interface GroupedRowItem {
   key: string;
@@ -616,7 +617,7 @@ export default function CompaniesPage() {
 
       {loadingCompanies && !activeCompany ? (
         <div className="flex justify-center py-20">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : !activeCompany ? (
         <EmptyState

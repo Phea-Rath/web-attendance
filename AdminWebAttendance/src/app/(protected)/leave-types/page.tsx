@@ -19,6 +19,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 const DEFAULT_LEAVE_TYPES = [
   { name: "Annual Leave", limitDay: 18, description: "Paid annual vacation entitlement." },
@@ -137,7 +138,7 @@ export default function LeaveTypesPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : items.length === 0 ? (
         <EmptyState

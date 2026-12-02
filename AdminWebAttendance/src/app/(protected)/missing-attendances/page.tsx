@@ -59,6 +59,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function varianceBadgeProps(
   variance: CheckTimingVariance | null,
@@ -379,7 +380,7 @@ export default function ReasonsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : groupedByDate.length === 0 ? (
         <EmptyState

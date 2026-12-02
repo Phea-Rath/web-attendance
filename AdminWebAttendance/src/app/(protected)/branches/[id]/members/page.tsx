@@ -21,6 +21,7 @@ import type { Branch } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
 import { AppleInput } from "@/components/ui/AppleInput";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function BranchMembersPage() {
   const params = useParams<{ id: string }>();
@@ -151,7 +152,7 @@ export default function BranchMembersPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : (
         <GlassCard padding="sm" className="divide-y apple-hairline">

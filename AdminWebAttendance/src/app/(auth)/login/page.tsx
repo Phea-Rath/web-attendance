@@ -31,6 +31,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PrivacyPolicyContent } from "@/components/features/PrivacyPolicyContent";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function LoginContent() {
   const router = useRouter();
@@ -622,7 +623,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader size="sm" />
         </div>
       }
     >

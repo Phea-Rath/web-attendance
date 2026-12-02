@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useAuth } from "@/providers/AuthProvider";
 import { useCompany } from "@/providers/CompanyProvider";
 import { useI18n } from "@/providers/I18nProvider";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function HomeSplashPage() {
   const router = useRouter();
@@ -56,7 +57,7 @@ export default function HomeSplashPage() {
             {t("preparingWorkspace")}
           </p>
         </div>
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033] dark:border-white/25 dark:border-t-[#d4af37]" />
+        <ChomnenhLoader size="sm" />
       </div>
     </main>
   );

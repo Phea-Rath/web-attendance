@@ -32,6 +32,7 @@ import { AppleButton } from "@/components/ui/AppleButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function parseFeatureLine(raw: string): { excluded: boolean; text: string } {
   const trimmed = raw.trim();
@@ -180,7 +181,7 @@ export default function PlanSubscriptionPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       ) : plans.length === 0 ? (
         <GlassCard className="py-12 text-center text-sm text-[var(--text-secondary)]">

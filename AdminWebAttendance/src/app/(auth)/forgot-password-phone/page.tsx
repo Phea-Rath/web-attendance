@@ -12,6 +12,7 @@ import { setPendingOtpState } from "@/lib/firebase/otpStore";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleInput } from "@/components/ui/AppleInput";
 import { AppleButton } from "@/components/ui/AppleButton";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function ForgotPasswordPhoneContent() {
   const router = useRouter();
@@ -128,7 +129,7 @@ export default function ForgotPasswordPhonePage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader size="sm" />
         </div>
       }
     >

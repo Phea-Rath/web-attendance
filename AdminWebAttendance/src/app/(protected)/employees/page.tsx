@@ -38,6 +38,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 function EmployeesContent() {
   const searchParams = useSearchParams();
@@ -304,7 +305,7 @@ function EmployeesContent() {
 
           {loading ? (
             <div className="flex justify-center py-16">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+              <ChomnenhLoader />
             </div>
           ) : filteredEmployees.length === 0 ? (
             <EmptyState
@@ -500,7 +501,7 @@ export default function EmployeesPage() {
     <Suspense
       fallback={
         <div className="flex justify-center py-20">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+          <ChomnenhLoader />
         </div>
       }
     >

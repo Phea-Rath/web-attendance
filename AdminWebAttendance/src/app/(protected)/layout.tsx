@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/providers/AuthProvider";
 import { AppShell } from "@/components/layout/AppShell";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function ProtectedLayout({
   children,
@@ -25,7 +26,7 @@ export default function ProtectedLayout({
   if (loading || !user || emailVerificationPending) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)]">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033] dark:border-white/25 dark:border-t-[#d4af37]" />
+        <ChomnenhLoader />
       </div>
     );
   }

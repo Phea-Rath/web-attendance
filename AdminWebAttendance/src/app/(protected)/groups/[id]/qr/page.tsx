@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { QRCodeCanvas } from "qrcode.react";
 import { ArrowLeft, Download, Printer, Save, Share2 } from "lucide-react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useCompany } from "@/providers/CompanyProvider";
@@ -14,14 +13,20 @@ import {
   fetchGroupQrConfig,
   saveGroupQrConfig,
 } from "@/lib/firebase/repositories/group";
-import { downloadQrPosterPng, shareQrPoster } from "@/lib/utils/qrPoster";
+import {
+  downloadQrPosterPng,
+  type QrPosterMetaRow,
+  shareQrPoster,
+} from "@/lib/utils/qrPoster";
 import type { Group } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
+import { AppleQrPosterCard } from "@/components/features/AppleQrPosterCard";
 import {
   ShareSheetModal,
   type SharePayloadData,
 } from "@/components/ui/ShareSheetModal";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function GroupQrPage() {
   const params = useParams<{ id: string }>();
@@ -115,14 +120,30 @@ export default function GroupQrPage() {
     }
   };
 
+  const metaRows: QrPosterMetaRow[] = [
+    {
+      iconText: "G",
+      label: t("type"),
+      value: group?.type || "--",
+    },
+    {
+      iconText: "C",
+      label: t("company"),
+      value: activeCompany?.name ?? "--",
+    },
+  ];
+
   const buildPosterOpts = () => {
     const canvas = qrRef.current?.querySelector("canvas");
     if (!canvas || !group) return null;
     return {
+      variant: "khqr" as const,
       sourceCanvas: canvas,
       title: group.name ?? t("groupEvent"),
       subtitle: group.address || activeCompany?.name,
       badgeText: t("groupQrBadge", { type: group.type ?? "" }),
+      logoUrl: activeCompany?.logo,
+      metaRows,
       footerText: t("grpPosterFooter"),
       fileName: `Group_Poster_${(group.name ?? "Event").replace(/[^a-zA-Z0-9_-]/g, "_")}.png`,
     };
@@ -160,7 +181,7 @@ export default function GroupQrPage() {
   if (loading || !group) {
     return (
       <div className="flex justify-center py-20">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+        <ChomnenhLoader />
       </div>
     );
   }
@@ -177,7 +198,7 @@ export default function GroupQrPage() {
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-md space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link
           href={`/groups/${group.id}`}
@@ -202,25 +223,15 @@ export default function GroupQrPage() {
         </div>
       </div>
 
-      <GlassCard padding="lg" className="text-center space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#C6A033]">
-          {t("groupEventQr")}
-        </p>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">{group.name}</h1>
-
-        <div
-          ref={qrRef}
-          className="mx-auto inline-flex rounded-3xl bg-white p-6 shadow-md border apple-hairline"
-        >
-          <QRCodeCanvas
-            value={qrValue}
-            size={230}
-            level="H"
-            includeMargin
-            fgColor="#1A2B4C"
-          />
-        </div>
-      </GlassCard>
+      <AppleQrPosterCard
+        qrRef={qrRef}
+        qrValue={qrValue}
+        headerBadge={t("groupQr")}
+        title={group.name ?? t("groupEvent")}
+        subtitle={group.address || activeCompany?.name}
+        logoUrl={activeCompany?.logo}
+        metaRows={metaRows}
+      />
 
       <GlassCard className="space-y-4 print:hidden">
         <h2 className="text-sm font-bold text-[var(--text-primary)]">

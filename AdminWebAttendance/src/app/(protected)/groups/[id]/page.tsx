@@ -33,6 +33,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
+import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function GroupDetailPage() {
   const params = useParams<{ id: string }>();
@@ -142,7 +143,7 @@ export default function GroupDetailPage() {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1A2B4C]/25 border-t-[#C6A033]" />
+        <ChomnenhLoader />
       </div>
     );
   }

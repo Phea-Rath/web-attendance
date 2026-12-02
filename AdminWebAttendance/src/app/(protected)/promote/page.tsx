@@ -19,6 +19,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useI18n } from "@/providers/I18nProvider";
 import { useCompany } from "@/providers/CompanyProvider";
 import { fetchAboutSystems } from "@/lib/firebase/repositories/plan";
+import { parseTutorialEntries } from "@/lib/utils/tutorials";
 import { DEFAULT_ABOUT_SYSTEMS, type AboutSystems } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
@@ -89,9 +90,7 @@ export default function PromotePage() {
   }, []);
 
   const current = SHOWCASE_SLIDES[slideIdx];
-  const tutorialEntries = Object.entries(about.promotVideoUrl ?? {}).sort(([a], [b]) =>
-    a.localeCompare(b),
-  );
+  const tutorialEntries = parseTutorialEntries(about.promotVideoUrl);
 
   return (
     <div className="space-y-6">
@@ -227,16 +226,16 @@ export default function PromotePage() {
             {t("tutorials")}
           </h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {tutorialEntries.map(([title, url]) => (
+            {tutorialEntries.map((entry) => (
               <button
-                key={title}
+                key={entry.rawKey}
                 type="button"
-                onClick={() => setVideoUrl(url)}
+                onClick={() => setVideoUrl(entry.url)}
                 className="flex items-center justify-between rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-4 text-left hover:bg-black/[0.06] dark:hover:bg-white/10 cursor-pointer"
               >
                 <div className="min-w-0 pr-3">
                   <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                    {title}
+                    {entry.title}
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">{t("watchVideoGuide")}</p>
                 </div>
