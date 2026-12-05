@@ -8,7 +8,7 @@ import {
   type Auth,
 } from "firebase/auth";
 import {
-  getFirestore,
+  getFirestore, 
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
