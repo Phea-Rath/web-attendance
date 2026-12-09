@@ -48,10 +48,8 @@ function PersonalProfileForm({
       let profileUrl = profile?.profileUrl ?? null;
       if (avatarFile) {
         const compressed = await compressImageFile(avatarFile, 512);
-        profileUrl = await uploadStorageFile(
-          `profiles/${uid}/${Date.now()}-${compressed.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`,
-          compressed,
-        );
+        // Storage rules allow only profiles/{uid}.{ext} (as the apps use).
+        profileUrl = await uploadStorageFile(`profiles/${uid}.jpg`, compressed);
       }
       await updateDoc(doc(db, "profiles", uid), {
         name: name.trim(),

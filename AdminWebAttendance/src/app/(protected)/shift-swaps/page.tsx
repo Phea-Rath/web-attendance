@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowLeftRight, Check, Handshake, X } from "lucide-react";
+import { ArrowLeftRight, Check, Clock, Handshake, X } from "lucide-react";
 import { useCompany } from "@/providers/CompanyProvider";
 import { useI18n } from "@/providers/I18nProvider";
 import { useToast } from "@/providers/ToastProvider";
@@ -19,6 +19,8 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
+import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
+import { fetchProfilesByUserIds } from "@/lib/firebase/repositories/helpers";
 
 const DAY_KM: Record<string, string> = {
   Monday: "ចន្ទ",
@@ -53,6 +55,29 @@ export default function ShiftSwapsPage() {
     decision: "reject" | "cancel";
   } | null>(null);
   const [note, setNote] = useState("");
+  const [photos, setPhotos] = useState<Record<string, string | null>>({});
+
+  // Staff photos, fetched once per user.
+  useEffect(() => {
+    const ids = [...waitingItems, ...approvedItems]
+      .flatMap((s) => [s.requesterUserId, s.targetUserId])
+      .filter((id): id is string => Boolean(id) && !(id! in photos));
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void fetchProfilesByUserIds(ids).then((map) => {
+      if (cancelled) return;
+      setPhotos((prev) => {
+        const next = { ...prev };
+        ids.forEach((id) => {
+          next[id] = map[id]?.profileUrl ?? null;
+        });
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [waitingItems, approvedItems, photos]);
 
   useEffect(() => {
     const companyId = activeCompany?.id;
@@ -185,19 +210,37 @@ export default function ShiftSwapsPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {visible.map((swap) => {
             const isSwap = swap.type === "swap";
-            const Icon = isSwap ? ArrowLeftRight : Handshake;
+            const isChange = swap.type === "change";
+            const Icon = isChange ? Clock : isSwap ? ArrowLeftRight : Handshake;
             const busy = busyId === swap.id;
             return (
               <GlassCard key={swap.id} className="flex flex-col justify-between gap-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C6A033]/15 text-[#C6A033]">
-                        <Icon className="h-4 w-4" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="relative flex shrink-0 items-center">
+                        <ProfileAvatar
+                          src={swap.requesterUserId ? photos[swap.requesterUserId] : null}
+                          name={swap.requesterName}
+                          size="lg"
+                        />
+                        {!isChange && swap.targetName && (
+                          <ProfileAvatar
+                            src={swap.targetUserId ? photos[swap.targetUserId] : null}
+                            name={swap.targetName}
+                            size="md"
+                            className="-ml-3 ring-2 ring-[var(--bg-canvas)]"
+                          />
+                        )}
+                        <span className="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#C6A033] text-white ring-2 ring-[var(--bg-canvas)]">
+                          <Icon className="h-3 w-3" />
+                        </span>
                       </div>
                       <div className="min-w-0">
                         <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
-                          {isSwap
+                          {isChange
+                            ? t("swapTitleChange", { a: swap.requesterName })
+                            : isSwap
                             ? t("swapTitleSwap", { a: swap.requesterName, b: swap.targetName })
                             : t("swapTitleCover", { a: swap.requesterName, b: swap.targetName })}
                         </h2>
@@ -233,6 +276,14 @@ export default function ShiftSwapsPage() {
                         {formatShiftParty(swap.requesterShift, lang)}
                       </span>
                     </p>
+                    {isChange && (
+                      <p>
+                        <span className="text-[var(--text-secondary)]">{t("newTimeLabel")} </span>
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {formatShiftParty(swap.newShift, lang)}
+                        </span>
+                      </p>
+                    )}
                     {isSwap && (
                       <p>
                         <span className="text-[var(--text-secondary)]">{t("forLabel")} </span>

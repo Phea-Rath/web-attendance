@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase/config";
 import { type JoinRequest, joinRequestFromMap } from "@/types/models";
+import { fetchBranchMemberIds, setBranchMembersCF } from "@/lib/firebase/repositories/branch";
 import {
   fetchCompanyEmployees,
   findRemovedEmployee,
@@ -85,6 +86,19 @@ export async function approveJoinRequest(params: {
       updated_at: now,
     });
     employeeId = added.id;
+  }
+
+  // Joined through a branch QR code: add them to that branch too. Best
+  // effort: the employee record exists, so the owner can add it by hand.
+  if (join.branchId) {
+    try {
+      const members = await fetchBranchMemberIds(join.companyId, join.branchId);
+      if (!members.includes(employeeId)) {
+        await setBranchMembersCF(join.companyId, join.branchId, [...members, employeeId]);
+      }
+    } catch (err) {
+      console.warn("Adding the new employee to the join branch failed:", err);
+    }
   }
 
   await updateDoc(doc(db, "join", join.id), {

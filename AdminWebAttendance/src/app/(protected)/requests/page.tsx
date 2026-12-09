@@ -47,7 +47,7 @@ import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
 export default function RequestsPage() {
   const toast = useToast();
-  const { activeCompany, userLimit } = useCompany();
+  const { activeCompany, userLimit, branches } = useCompany();
   const { lang, t } = useI18n();
 
   const [loading, setLoading] = useState(true);
@@ -325,6 +325,14 @@ export default function RequestsPage() {
                         {p?.phone ?? p?.email ?? ""} · {t("requestedOn")}{" "}
                         {formatDateTimeDisplay(j.createdAt, lang)}
                       </p>
+                      {j.branchId && (
+                        <p className="text-xs font-semibold text-[var(--text-primary)]">
+                          {t("branch")}:{" "}
+                          {branches.find((b) => b.id === j.branchId)?.name ??
+                            j.branchName ??
+                            j.branchId}
+                        </p>
+                      )}
                       {j.reason && (
                         <p className="text-xs text-[var(--text-primary)]/90">{j.reason}</p>
                       )}

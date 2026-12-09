@@ -106,6 +106,7 @@ export interface Branch {
   companyId: string;
   name: string;
   address?: string | null;
+  imageUrl?: string | null;
   lat?: number | null;
   lng?: number | null;
   distance?: number | null;
@@ -128,6 +129,7 @@ export function branchFromMap(map: Record<string, unknown>, id: string): Branch 
     companyId: String(map.company_id ?? ""),
     name: String(map.name ?? ""),
     address: map.address as string | null | undefined,
+    imageUrl: typeof map.image_url === "string" && map.image_url ? map.image_url : null,
     lat: num(map.lat),
     lng: num(map.lng),
     distance: num(map.distance),
@@ -339,6 +341,10 @@ export interface JoinRequest {
   status: string;
   approvedAt?: Date | null;
   userId?: string | null;
+  /** Branch asked for, when the request came from a branch QR code. */
+  branchId?: string | null;
+  /** Branch name as the QR code gave it (prefer the branch's current name). */
+  branchName?: string | null;
 }
 
 export function joinRequestFromMap(map: Record<string, unknown>, id: string): JoinRequest {
@@ -352,6 +358,8 @@ export function joinRequestFromMap(map: Record<string, unknown>, id: string): Jo
     status: String(map.status ?? "pending"),
     approvedAt: parseFirestoreDate(map.approved_at),
     userId: map.user_id as string | null | undefined,
+    branchId: map.branch_id ? String(map.branch_id) : null,
+    branchName: map.branch_name ? String(map.branch_name) : null,
   };
 }
 
@@ -1027,7 +1035,8 @@ export interface ShiftSwap {
   id: string;
   companyId: string;
   branchId?: string | null;
-  type: "swap" | "cover";
+  /** change = one employee works their shift at another time. */
+  type: "swap" | "cover" | "change";
   status: string;
   requesterName: string;
   targetName: string;
@@ -1037,6 +1046,8 @@ export interface ShiftSwap {
   targetUserId?: string | null;
   requesterShift?: ShiftSwapParty | null;
   targetShift?: ShiftSwapParty | null;
+  /** change: the time the shift moves to on these dates. */
+  newShift?: ShiftSwapParty | null;
   dates: string[];
   startDate?: string | null;
   reason?: string | null;
@@ -1062,7 +1073,7 @@ export function shiftSwapFromMap(map: Record<string, unknown>, id: string): Shif
     id,
     companyId: String(map.company_id ?? map.companyId ?? ""),
     branchId: (map.branch_id ?? map.branchId)?.toString() ?? null,
-    type: map.type === "swap" ? "swap" : "cover",
+    type: map.type === "swap" ? "swap" : map.type === "change" ? "change" : "cover",
     status: String(map.status ?? "pending_owner"),
     requesterName: String(map.requester_name ?? map.requesterName ?? ""),
     targetName: String(map.target_name ?? map.targetName ?? ""),
@@ -1072,6 +1083,7 @@ export function shiftSwapFromMap(map: Record<string, unknown>, id: string): Shif
     targetUserId: (map.target_user_id ?? map.targetUserId) as string | null | undefined,
     requesterShift: parseParty(map.requester_shift ?? map.requesterShift),
     targetShift: parseParty(map.target_shift ?? map.targetShift),
+    newShift: parseParty(map.new_shift ?? map.newShift),
     dates: Array.isArray(map.dates) ? map.dates.map((d) => String(d ?? "")).filter(Boolean) : [],
     startDate: (map.start_date ?? map.startDate)?.toString() ?? null,
     reason: map.reason?.toString() ?? null,

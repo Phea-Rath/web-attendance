@@ -68,7 +68,16 @@ export async function fetchProfilesByUserIds(userIds: string[]): Promise<Record<
   return map;
 }
 
+/** Largest image the storage rules accept. */
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
 export async function uploadStorageFile(path: string, file: File): Promise<string> {
+  if (!(file.type || "image/jpeg").startsWith("image/")) {
+    throw new Error("Please choose an image file. / សូមជ្រើសរូបភាព។");
+  }
+  if (file.size >= MAX_UPLOAD_BYTES) {
+    throw new Error("The image must be smaller than 5 MB. / រូបភាពត្រូវតូចជាង 5 MB។");
+  }
   const storageRef = ref(storage, path);
   await uploadBytes(storageRef, file, {
     contentType: file.type || "image/jpeg",

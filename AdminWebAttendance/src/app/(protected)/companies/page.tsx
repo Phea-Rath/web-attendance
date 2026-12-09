@@ -334,12 +334,12 @@ export default function CompaniesPage() {
     setSaving(true);
     try {
       let finalLogo = logoUrl;
-      if (logoFile) {
-        const compressedLogo = await compressImageFile(logoFile, 512);
-        finalLogo = await uploadStorageFile(
-          `companies/${user.uid}/${Date.now()}-${compressedLogo.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`,
-          compressedLogo,
-        );
+      // Storage rules allow only companies/{companyId}.jpg, written by the
+      // company's owner (as the apps use). A new company gets its logo once
+      // it exists.
+      const compressedLogo = logoFile ? await compressImageFile(logoFile, 512) : null;
+      if (compressedLogo && editing) {
+        finalLogo = await uploadStorageFile(`companies/${editing.id}.jpg`, compressedLogo);
       }
 
       const parsedDistance = Number(distance);
@@ -365,7 +365,14 @@ export default function CompaniesPage() {
         await updateCompany(editing.id, payload);
         toast.success(t("companyUpdated"));
       } else {
-        const newId = await createCompany(user.uid, payload);
+        const newId = await createCompany(user.uid, {
+          ...payload,
+          logo: compressedLogo ? null : payload.logo,
+        });
+        if (compressedLogo) {
+          const url = await uploadStorageFile(`companies/${newId}.jpg`, compressedLogo);
+          await updateCompany(newId, { ...payload, logo: url });
+        }
         selectCompany(newId);
         toast.success(t("companyCreated"));
       }
