@@ -22,6 +22,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
 import { AppleInput } from "@/components/ui/AppleInput";
 import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
+import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
 
 export default function BranchMembersPage() {
   const params = useParams<{ id: string }>();
@@ -163,13 +164,20 @@ export default function BranchMembersPage() {
                 key={item.employee.id}
                 className="flex items-center justify-between gap-3 py-3 px-2 cursor-pointer hover:bg-[var(--bg-subtle)] rounded-xl"
               >
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {item.profile?.name ?? t("employee")}
-                  </p>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    {item.employee.staffId ? `#${item.employee.staffId}` : item.profile?.phone ?? ""}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ProfileAvatar
+                    src={item.profile?.profileUrl}
+                    name={item.profile?.name}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                      {item.profile?.name ?? t("employee")}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {item.employee.staffId ? `#${item.employee.staffId}` : item.profile?.phone ?? ""}
+                    </p>
+                  </div>
                 </div>
                 <input
                   type="checkbox"

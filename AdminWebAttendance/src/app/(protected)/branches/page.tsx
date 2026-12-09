@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Crosshair,
   Edit3,
   GitBranch,
+  ImagePlus,
   Info,
   MapPin,
   Plus,
   QrCode,
+  Radar,
   RefreshCw,
+  Store,
+  Trash2,
   Users,
 } from "lucide-react";
 import { useCompany } from "@/providers/CompanyProvider";
@@ -24,6 +28,8 @@ import {
   updateBranchCF,
 } from "@/lib/firebase/repositories/branch";
 import { ApiRejectedError } from "@/lib/api/client";
+import { uploadStorageFile } from "@/lib/firebase/repositories/helpers";
+import { compressImageFile } from "@/lib/utils/image";
 import type { Branch } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AppleButton } from "@/components/ui/AppleButton";
@@ -50,6 +56,21 @@ export default function BranchesPage() {
   const [lng, setLng] = useState("");
   const [distance, setDistance] = useState("100");
   const [saving, setSaving] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const photoPreview = useMemo(
+    () => (photoFile ? URL.createObjectURL(photoFile) : null),
+    [photoFile],
+  );
+  useEffect(
+    () => () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    },
+    [photoPreview],
+  );
+
+  const shownPhoto =
+    photoPreview ?? (removePhoto ? null : editing?.imageUrl ?? null);
 
   const load = async () => {
     if (!activeCompany?.id) return;
@@ -86,6 +107,8 @@ export default function BranchesPage() {
     setLat("");
     setLng("");
     setDistance("100");
+    setPhotoFile(null);
+    setRemovePhoto(false);
     setModalOpen(true);
   };
 
@@ -96,6 +119,8 @@ export default function BranchesPage() {
     setLat(b.lat !== null && b.lat !== undefined ? String(b.lat) : "");
     setLng(b.lng !== null && b.lng !== undefined ? String(b.lng) : "");
     setDistance(b.distance ? String(b.distance) : "100");
+    setPhotoFile(null);
+    setRemovePhoto(false);
     setModalOpen(true);
   };
 
@@ -152,11 +177,23 @@ export default function BranchesPage() {
     }
     setSaving(true);
     try {
+      let imageUrl: string | undefined;
+      if (photoFile) {
+        const compressed = await compressImageFile(photoFile, 1280);
+        // Storage rules allow the owner to write branches/{companyId}/*.
+        imageUrl = await uploadStorageFile(
+          `branches/${activeCompany.id}/${Date.now()}.jpg`,
+          compressed,
+        );
+      } else if (removePhoto && editing) {
+        imageUrl = "";
+      }
       const payload = {
         companyId: activeCompany.id,
         branchId: editing?.id,
         name,
         address,
+        imageUrl,
         lat: parsedLat,
         lng: parsedLng,
         distance: Math.round(parsedDist),
@@ -248,75 +285,108 @@ export default function BranchesPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {branches.map((b) => (
-            <GlassCard key={b.id} className="flex flex-col justify-between space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">
-                    {b.name}
-                  </h3>
-                  <div className="flex items-center gap-1">
-                    {b.blockedByLimit && (
-                      <StatusBadge label={t("overLimit")} tone="red" />
-                    )}
-                    <StatusBadge
-                      label={b.isActive ? t("statusActive") : t("statusInactive")}
-                      tone={b.isActive ? "green" : "neutral"}
-                    />
+            <GlassCard
+              key={b.id}
+              padding="none"
+              className="group flex flex-col overflow-hidden"
+            >
+              <div className="relative h-40 w-full overflow-hidden">
+                {b.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={b.imageUrl}
+                    alt={b.name}
+                    className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${b.isActive ? "" : "opacity-45 grayscale"}`}
+                  />
+                ) : (
+                  <div
+                    className={`flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1a2b4c] to-[#264653] ${b.isActive ? "" : "opacity-45"}`}
+                  >
+                    <Store className="h-12 w-12 text-[#c6a033]/85" />
                   </div>
-                </div>
-                <p className="flex items-start gap-1.5 text-xs text-[var(--text-secondary)]">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{b.address || t("noAddress")}</span>
-                </p>
-                <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                  {t("branchRadiusLine", { radius: b.distance ?? 50, count: memberCounts[b.id] ?? 0 })}
-                </p>
+                )}
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white backdrop-blur">
+                  <span
+                    className={`h-2 w-2 rounded-full ${b.isActive ? "bg-[#34c759]" : "bg-gray-400"}`}
+                  />
+                  {b.isActive ? t("statusActive") : t("statusInactive")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openEdit(b)}
+                  title={t("editBranch")}
+                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/60"
+                >
+                  <Edit3 className="h-4 w-4" />
+                </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t apple-hairline pt-3">
-                <div className="flex items-center gap-1.5">
-                  {b.isActive ? (
-                    <Link href={`/branches/${b.id}/qr`}>
-                      <AppleButton variant="secondary" size="sm">
-                        <QrCode className="h-3.5 w-3.5" />
-                        QR
-                      </AppleButton>
-                    </Link>
-                  ) : (
-                    <AppleButton
-                      variant="secondary"
-                      size="sm"
-                      disabled
-                      title={t("activateForQr")}
-                    >
-                      <QrCode className="h-3.5 w-3.5" />
-                      QR
-                    </AppleButton>
-                  )}
-                  <Link href={`/branches/${b.id}/members`}>
-                    <AppleButton variant="secondary" size="sm">
-                      <Users className="h-3.5 w-3.5" />
-                      {t("members")}
-                    </AppleButton>
-                  </Link>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <AppleButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openEdit(b)}
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </AppleButton>
-                  <AppleButton
-                    variant="secondary"
-                    size="sm"
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="truncate text-base font-bold text-[var(--text-primary)]">
+                    {b.name}
+                  </h3>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={b.isActive}
+                    title={b.isActive ? t("disable") : t("enable")}
                     onClick={() => handleToggleActive(b)}
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${b.isActive ? "bg-[var(--accent-gold)]/40" : "bg-[var(--bg-subtle)]"}`}
                   >
-                    {b.isActive ? t("disable") : t("enable")}
-                  </AppleButton>
+                    <span
+                      className={`absolute top-1 h-5 w-5 rounded-full shadow transition-all ${b.isActive ? "left-6 bg-[var(--accent-gold)]" : "left-1 bg-gray-400"}`}
+                    />
+                  </button>
                 </div>
+                <p className="flex items-start gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" />
+                  <span className={b.address ? "" : "italic"}>
+                    {b.address || t("noAddressTap")}
+                  </span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-gold)]/15 px-2.5 py-1 text-xs font-semibold text-[var(--accent-gold)] tabular-nums">
+                    <Radar className="h-3.5 w-3.5" />
+                    {b.lat != null && b.lng != null
+                      ? t("radiusPill", { radius: b.distance ?? 50 })
+                      : t("usesHqLocation")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#007aff]/12 px-2.5 py-1 text-xs font-semibold text-[#007aff] tabular-nums">
+                    <Users className="h-3.5 w-3.5" />
+                    {t("assignedStaff", { count: memberCounts[b.id] ?? 0 })}
+                  </span>
+                  {b.blockedByLimit && (
+                    <StatusBadge label={t("overLimit")} tone="red" />
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 border-t apple-hairline">
+                {b.isActive ? (
+                  <Link
+                    href={`/branches/${b.id}/qr`}
+                    className="flex items-center justify-center gap-2 py-3 text-sm font-semibold text-[var(--accent-gold)] transition hover:bg-[var(--bg-subtle)]"
+                  >
+                    <QrCode className="h-4 w-4" />
+                    QR
+                  </Link>
+                ) : (
+                  <span
+                    title={t("activateForQr")}
+                    className="flex cursor-not-allowed items-center justify-center gap-2 py-3 text-sm font-semibold text-[var(--text-secondary)] opacity-50"
+                  >
+                    <QrCode className="h-4 w-4" />
+                    QR
+                  </span>
+                )}
+                <Link
+                  href={`/branches/${b.id}/members`}
+                  className="flex items-center justify-center gap-2 border-l apple-hairline py-3 text-sm font-semibold text-[var(--accent-gold)] transition hover:bg-[var(--bg-subtle)]"
+                >
+                  <Users className="h-4 w-4" />
+                  {t("members")}
+                </Link>
               </div>
             </GlassCard>
           ))}
@@ -339,6 +409,59 @@ export default function BranchesPage() {
         }
       >
         <div className="space-y-4">
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+              {t("branchPhoto")}
+            </p>
+            <div className="relative h-40 w-full overflow-hidden rounded-2xl bg-[var(--bg-subtle)]">
+              <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2">
+                {shownPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={shownPhoto}
+                    alt={t("branchPhoto")}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <>
+                    <ImagePlus className="h-8 w-8 text-[var(--accent-gold)]" />
+                    <span className="text-sm font-semibold text-[var(--text-secondary)]">
+                      {t("addBranchPhoto")}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-secondary)]">
+                      {t("branchPhotoHint")}
+                    </span>
+                  </>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setPhotoFile(f);
+                      setRemovePhoto(false);
+                    }
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {shownPhoto && (
+                <button
+                  type="button"
+                  title={t("removePhoto")}
+                  onClick={() => {
+                    setPhotoFile(null);
+                    setRemovePhoto(true);
+                  }}
+                  className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/70"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
           <AppleInput
             label={t("branchName")}
             value={name}

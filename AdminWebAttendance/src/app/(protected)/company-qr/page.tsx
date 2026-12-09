@@ -43,11 +43,6 @@ export default function CompanyQrPage() {
 
   const metaRows: QrPosterMetaRow[] = [
     {
-      iconText: "#",
-      label: t("companyCode"),
-      value: activeCompany.code || "--",
-    },
-    {
       iconText: "m",
       label: t("geofence"),
       value: `${activeCompany.distance ?? 100} m`,
@@ -63,7 +58,6 @@ export default function CompanyQrPage() {
       title: activeCompany.name,
       subtitle: activeCompany.address,
       badgeText: t("companyQrBadge"),
-      codeText: activeCompany.code,
       logoUrl: activeCompany.logo,
       metaRows,
       footerText:
@@ -90,7 +84,7 @@ export default function CompanyQrPage() {
       if (res.outcome === "fallback") {
         setShareData({
           title: `${activeCompany.name} — ${t("companyQr")}`,
-          text: `${t("companyCode")}: ${activeCompany.code || "--"}\n${opts.footerText}`,
+          text: opts.footerText,
           file: res.file,
           blob: res.blob,
           fileName: opts.fileName,
@@ -99,12 +93,6 @@ export default function CompanyQrPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
-  };
-
-  const handleCopyCode = async () => {
-    if (!activeCompany.code) return;
-    await navigator.clipboard.writeText(activeCompany.code);
-    toast.success(t("joinCodeCopied"));
   };
 
   return (
@@ -141,8 +129,6 @@ export default function CompanyQrPage() {
         subtitle={activeCompany.address}
         logoUrl={activeCompany.logo}
         metaRows={metaRows}
-        copyableFirstRowValue={activeCompany.code}
-        onCopyFirstRow={handleCopyCode}
       />
 
       <ShareSheetModal

@@ -18,6 +18,8 @@ export interface BranchFormPayload {
   branchId?: string;
   name: string;
   address?: string;
+  /** Photo URL; "" removes it, undefined leaves it as it is. */
+  imageUrl?: string;
   lat?: number | null;
   lng?: number | null;
   distance?: number | null;
@@ -31,6 +33,7 @@ export async function createBranchCF(payload: BranchFormPayload): Promise<Record
       companyId: payload.companyId,
       name: payload.name.trim(),
       address: payload.address?.trim() ?? "",
+      ...(payload.imageUrl !== undefined ? { imageUrl: payload.imageUrl } : {}),
       lat: payload.lat ?? null,
       lng: payload.lng ?? null,
       distance: payload.distance ?? 100,
@@ -47,6 +50,7 @@ export async function updateBranchCF(payload: BranchFormPayload): Promise<Record
       branchId: payload.branchId,
       name: payload.name.trim(),
       address: payload.address?.trim() ?? "",
+      ...(payload.imageUrl !== undefined ? { imageUrl: payload.imageUrl } : {}),
       lat: payload.lat ?? null,
       lng: payload.lng ?? null,
       distance: payload.distance ?? 100,
