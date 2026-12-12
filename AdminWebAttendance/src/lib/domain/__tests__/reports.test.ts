@@ -414,6 +414,22 @@ describe("reports & absent domain calculations", () => {
       expect(absents.map((r) => r.employee.id)).toEqual(["eic2"]);
     });
 
+    it("keeps a trace of the swap on both employees' daily logs", () => {
+      const [sokha, daraSummary] = calculateEmployeeSummaries({
+        ...base,
+        attendances: [],
+        scheduleOverrides: overrides,
+      });
+      // Covered employee: no absence, but a "Swapped" row naming who took the shift.
+      expect(sokha.absentCount).toBe(0);
+      expect(sokha.dailyLogs).toHaveLength(1);
+      expect(sokha.dailyLogs[0].statusLabel).toBe("Swapped");
+      expect(sokha.dailyLogs[0].remark).toContain("Shift handed to Dara");
+      // Covering employee who did not scan: Absent row still says who they cover.
+      expect(daraSummary.dailyLogs[0].statusLabel).toBe("Absent");
+      expect(daraSummary.dailyLogs[0].remark).toContain("Covering Sokha");
+    });
+
     it("without overrides the weekly schedule is unchanged", () => {
       const [sokha, daraSummary] = calculateEmployeeSummaries({
         ...base,

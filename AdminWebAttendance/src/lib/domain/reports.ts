@@ -42,7 +42,7 @@ export interface ReportDailyLog {
   checkOutTime: string;
   statusIn: string;
   statusOut: string;
-  statusLabel: "Present" | "Absent" | "Leave" | "OOO" | "Holiday";
+  statusLabel: "Present" | "Absent" | "Leave" | "OOO" | "Holiday" | "Swapped";
   branchName: string;
   branchIds?: Array<string | null>;
   earlyInMinutes: number;
@@ -672,6 +672,16 @@ export function calculateEmployeeSummaries(params: {
   });
 
   const overridesByKey = indexScheduleOverrides(scheduleOverrides);
+  // Who took over an employee's shift on a day: `${coveredEic}_${ymd}` -> takers.
+  const takersByCovered: Record<string, string[]> = {};
+  scheduleOverrides.forEach((o) => {
+    o.add.forEach((a) => {
+      if (!a.forEmployeeInCompanyId || a.forEmployeeInCompanyId === o.employeeInCompanyId) return;
+      const k = `${a.forEmployeeInCompanyId}_${o.date}`;
+      const list = (takersByCovered[k] ??= []);
+      if (!list.includes(o.employeeInCompanyId)) list.push(o.employeeInCompanyId);
+    });
+  });
   const shiftById = Object.fromEntries(shifts.map((s) => [s.id, s]));
   const nameByEic = Object.fromEntries(
     employees.map((e) => [
@@ -801,6 +811,15 @@ export function calculateEmployeeSummaries(params: {
           .map((a) => a.forEmployeeInCompanyId && nameByEic[a.forEmployeeInCompanyId])
           .filter(Boolean)
           .map((name) => `Covering ${name}`);
+        // Shifts this employee handed to someone else (swap / cover / change).
+        const gaveAway = baseShifts.some((s) => override?.remove.includes(s.id));
+        const takerNames = (takersByCovered[`${emp.id}_${dayYmd}`] ?? [])
+          .map((id) => nameByEic[id])
+          .filter(Boolean);
+        const swapNotes = gaveAway
+          ? [takerNames.length > 0 ? `Shift handed to ${takerNames.join(", ")}` : "Shift handed over"]
+          : [];
+        const swapRemarks = [...swapNotes, ...coveringNotes];
         const hasSchedule = dayShifts.length > 0 || dayWorkingHour > 0;
         if (dayShifts.length > maxDayShifts) {
           maxDayShifts = dayShifts.length;
@@ -1162,7 +1181,7 @@ export function calculateEmployeeSummaries(params: {
             leaveDayValue: Math.round(dayLeaveCount * 1000) / 1000,
             otHoursValue: dayOtHours,
             remark:
-              [...coveringNotes, ...dayRemarks, ...leaveNotes, ...otNotes, dayHoliday ? `Holiday: ${matchedHoliday?.holidayName ?? ""}` : ""]
+              [...swapRemarks, ...dayRemarks, ...leaveNotes, ...otNotes, dayHoliday ? `Holiday: ${matchedHoliday?.holidayName ?? ""}` : ""]
                 .filter(Boolean)
                 .join(" · "),
             shiftCells,
@@ -1212,6 +1231,7 @@ export function calculateEmployeeSummaries(params: {
             otHoursValue: dayOtHours,
             remark:
               [
+                ...swapRemarks,
                 dayHoliday
                   ? matchedHoliday?.holidayName ?? "Holiday"
                   : hasOutOfOffice
@@ -1225,6 +1245,37 @@ export function calculateEmployeeSummaries(params: {
                 .filter(Boolean)
                 .join(" · "),
             shiftCells: [{ checkInText: cellLabel, checkOutText: "--" }],
+          });
+        } else if (!isFuture && !dayHoliday && gaveAway) {
+          // Every shift of the day was handed over: no absence, but keep a trace.
+          dailyLogs.push({
+            date: day,
+            dateYmd: dayYmd,
+            dayName,
+            empName: profile?.name ?? emp.staffId ?? "Employee",
+            staffId: emp.staffId ?? "",
+            checkInTime: "Swapped",
+            checkOutTime: "--",
+            statusIn: "Swapped",
+            statusOut: "--",
+            statusLabel: "Swapped",
+            branchName: formatBranchLabels(
+              baseShifts.map((sh) => resolveShiftBranchId(sh, dailyBranchById)),
+              branchMap,
+              branchCtx.hasCompanyBranches,
+            ),
+            branchIds: Array.from(
+              new Set(baseShifts.map((sh) => resolveShiftBranchId(sh, dailyBranchById))),
+            ),
+            earlyInMinutes: 0,
+            lateMinutes: 0,
+            earlyOutMinutes: 0,
+            workedHours: 0,
+            absentDayValue: 0,
+            leaveDayValue: 0,
+            otHoursValue: 0,
+            remark: swapRemarks.join(" · "),
+            shiftCells: [{ checkInText: "Swapped", checkOutText: "--" }],
           });
         }
       }
