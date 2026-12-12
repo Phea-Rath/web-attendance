@@ -72,20 +72,8 @@ function LoginContent() {
   const [sendingReset, setSendingReset] = useState(false);
 
   const [slideIdx, setSlideIdx] = useState(0);
-  const slides = [
-    "/assets/Group 6.png",
-    "/assets/Group 7.png",
-    "/assets/Group 8.png",
-    "/assets/Group 9.png",
-    "/assets/Group 10.png",
-  ];
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % slides.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [slides.length]);
+  const slides = [1, 2, 3, 4, 5, 6].map((n) => `/assets/${n}.MP4`);
+  const nextSlide = () => setSlideIdx((prev) => (prev + 1) % slides.length);
 
   const showVerifyView =
     emailVerificationPending || (searchParams.get("verify") === "1" && Boolean(user));
@@ -241,11 +229,17 @@ function LoginContent() {
 
           <GlassCard padding="sm" className="overflow-hidden">
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#1A2B4C]/5">
-              <Image
+              <video
+                key={slides[slideIdx]}
                 src={slides[slideIdx]}
-                alt="Chomnenh Showcase"
-                fill
-                className="object-contain p-2 transition-opacity duration-500"
+                autoPlay
+                muted
+                playsInline
+                preload="auto"
+                onEnded={nextSlide}
+                onError={nextSlide}
+                aria-label="Chomnenh Showcase"
+                className="absolute inset-0 h-full w-full object-contain p-2"
               />
             </div>
             <div className="mt-3 flex items-center justify-center gap-1.5">
