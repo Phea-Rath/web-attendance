@@ -87,20 +87,34 @@ export async function fetchDailySchedulesForCompany(
 
 /**
  * The company's approved shift swap changes between two days (YYYY-MM-DD,
- * inclusive). Asked for by company only, so no extra index is needed; the
- * collection holds one document per employee-day changed by a swap.
+ * inclusive). The range is filtered on the server (needs a composite index
+ * on company_id + date); if that index is not deployed yet it falls back to
+ * asking by company only and filtering here, so reports keep working.
  */
 export async function fetchScheduleOverrides(
   companyId: string,
   fromYmd: string,
   toYmd: string,
 ): Promise<ScheduleOverride[]> {
-  const snap = await getDocs(
-    query(collection(db, "schedule_overrides"), where("company_id", "==", companyId)),
-  );
-  return snap.docs
-    .map((d) => scheduleOverrideFromMap(d.data() as Record<string, unknown>, d.id))
-    .filter((o) => o.date >= fromYmd && o.date <= toYmd);
+  const col = collection(db, "schedule_overrides");
+  const inRange = (o: ScheduleOverride) => o.date >= fromYmd && o.date <= toYmd;
+  const parse = (d: { data(): unknown; id: string }) =>
+    scheduleOverrideFromMap(d.data() as Record<string, unknown>, d.id);
+  try {
+    const snap = await getDocs(
+      query(
+        col,
+        where("company_id", "==", companyId),
+        where("date", ">=", fromYmd),
+        where("date", "<=", toYmd),
+      ),
+    );
+    return snap.docs.map(parse).filter(inRange);
+  } catch (err) {
+    if ((err as { code?: string }).code !== "failed-precondition") throw err;
+    const snap = await getDocs(query(col, where("company_id", "==", companyId)));
+    return snap.docs.map(parse).filter(inRange);
+  }
 }
 
 export async function fetchShiftsForDailies(dailyIds: string[]): Promise<Shift[]> {

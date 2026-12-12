@@ -31,13 +31,16 @@ import { fetchRequestsForEmployees } from "@/lib/firebase/repositories/request";
 import { fetchNewsByCompany } from "@/lib/firebase/repositories/news";
 import {
   fetchDailySchedulesForCompany,
+  fetchScheduleOverrides,
   fetchShiftsForDailies,
 } from "@/lib/firebase/repositories/schedule";
 import { fetchHolidays } from "@/lib/firebase/repositories/org";
 import {
   formatTimeDisplay,
   isSameDay,
+  toYmd,
 } from "@/lib/utils/time";
+import { effectiveDayShifts, indexScheduleOverrides } from "@/lib/domain/reports";
 import { holidayCoversDate, isHolidayType, type Attendance, type Holiday, type RequestItem } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -178,18 +181,42 @@ export default function DashboardPage() {
       const todayDailies = dailies.filter(
         (d) => d.dayName?.toLowerCase() === todayName,
       );
-      const [todayShifts, empReqs] = await Promise.all([
+      const todayYmd = toYmd(now);
+      const [todayShifts, empReqs, overrides] = await Promise.all([
         todayDailies.length > 0
           ? fetchShiftsForDailies(todayDailies.map((d) => d.id))
           : Promise.resolve([]),
         fetchRequestsForEmployees(emps.map((e) => e.employee.id)),
+        // Swaps are a refinement: if they cannot load, fall back to the weekly schedule.
+        fetchScheduleOverrides(companyId, todayYmd, todayYmd).catch((err) => {
+          console.error("Dashboard overrides load error:", err);
+          return [];
+        }),
       ]);
-      const activeDailySet = new Set(todayShifts.map((s) => s.dailyId ?? ""));
-      const scheduledSet = new Set(
-        todayDailies
-          .filter((d) => activeDailySet.has(d.id) && d.employeeInCompanyId)
-          .map((d) => d.employeeInCompanyId!),
-      );
+      // Apply approved shift swaps (same rule as the reports): an employee
+      // who gave their shift away is not scheduled; one who took it over is.
+      const overridesByKey = indexScheduleOverrides(overrides);
+      const shiftById = Object.fromEntries(todayShifts.map((s) => [s.id, s]));
+      const shiftsByDaily: Record<string, typeof todayShifts> = {};
+      todayShifts.forEach((s) => {
+        if (s.dailyId) (shiftsByDaily[s.dailyId] ??= []).push(s);
+      });
+      const dailiesByEmp: Record<string, string[]> = {};
+      todayDailies.forEach((d) => {
+        if (d.employeeInCompanyId)
+          (dailiesByEmp[d.employeeInCompanyId] ??= []).push(d.id);
+      });
+      const scheduledSet = new Set<string>();
+      const candidateIds = new Set<string>([
+        ...Object.keys(dailiesByEmp),
+        ...overrides.map((o) => o.employeeInCompanyId),
+      ]);
+      candidateIds.forEach((eid) => {
+        const base = (dailiesByEmp[eid] ?? []).flatMap((id) => shiftsByDaily[id] ?? []);
+        if (effectiveDayShifts(base, overridesByKey[`${eid}_${todayYmd}`], shiftById).length > 0) {
+          scheduledSet.add(eid);
+        }
+      });
 
       const holidayToday = holidayList.some(
         (h) => isHolidayType(h) && holidayCoversDate(h, now),
