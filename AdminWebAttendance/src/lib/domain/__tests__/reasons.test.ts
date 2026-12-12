@@ -5,7 +5,15 @@ import {
   resolveAttendanceReasons,
   resolveAttendanceTimeSchedule,
 } from "../reasons";
-import type { Attendance, AttendanceRequest, Shift, TimeSchedule } from "@/types/models";
+import { indexScheduleOverrides } from "../reports";
+import type {
+  Attendance,
+  AttendanceRequest,
+  DailySchedule,
+  Shift,
+  TimeSchedule,
+} from "@/types/models";
+import { scheduleOverrideFromMap } from "@/types/models";
 
 describe("attendance reasons timing helpers", () => {
   it("computes late and early arrival minutes against shift start", () => {
@@ -88,5 +96,43 @@ describe("attendance reasons timing helpers", () => {
       { kind: "in", text: "Traffic jam on Monivong" },
       { kind: "out", text: "Doctor appointment" },
     ]);
+  });
+
+  it("uses an approved swap to find the schedule of a covering employee", () => {
+    // Monday 2026-06-01. Dara has no Monday schedule; she covers Sokha's shift.
+    const slot: TimeSchedule = { id: "t1", startTime: "08:00 AM", endTime: "05:00 PM" };
+    const sokhaShift: Shift = { id: "s1", dailyId: "d1", timeId: "t1" };
+    const attendance: Attendance = {
+      id: "a1",
+      employeeInCompanyId: "eic2",
+      timeIn: new Date(2026, 5, 1, 8, 10, 0),
+      isOffline: false,
+      isApproved: false,
+      isApprovedIn: false,
+      isApprovedOut: false,
+    };
+    const dailies: DailySchedule[] = [
+      { id: "d1", employeeInCompanyId: "eic1", dayName: "Monday" } as DailySchedule,
+    ];
+    const base = {
+      attendance,
+      timeMap: { t1: slot },
+      shiftMap: { s1: sokhaShift },
+      dailySchedules: dailies,
+      shiftsByDaily: { d1: [sokhaShift] },
+    };
+    expect(resolveAttendanceTimeSchedule(base)).toBeUndefined();
+    const overridesByKey = indexScheduleOverrides([
+      scheduleOverrideFromMap(
+        {
+          employee_in_company_id: "eic2",
+          date: "2026-06-01",
+          remove: [],
+          add: [{ shift_id: "s1", time_id: "t1", for_eic: "eic1" }],
+        },
+        "eic2_2026-06-01",
+      ),
+    ]);
+    expect(resolveAttendanceTimeSchedule({ ...base, overridesByKey })).toEqual(slot);
   });
 });

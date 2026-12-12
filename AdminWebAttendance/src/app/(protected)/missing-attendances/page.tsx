@@ -27,6 +27,7 @@ import {
 } from "@/lib/firebase/repositories/employee";
 import {
   fetchDailySchedulesForCompany,
+  fetchScheduleOverrides,
   fetchShiftsByIds,
   fetchShiftsForDailies,
   fetchTimeSchedules,
@@ -38,16 +39,19 @@ import {
   resolveAttendanceTimeSchedule,
   type CheckTimingVariance,
 } from "@/lib/domain/reasons";
+import { indexScheduleOverrides } from "@/lib/domain/reports";
 import { ApiRejectedError } from "@/lib/api/client";
 import {
   formatDateDisplay,
   formatDateTimeDisplay,
   formatTimeDisplay,
+  toYmd,
 } from "@/lib/utils/time";
 import type {
   Attendance,
   AttendanceRequest,
   DailySchedule,
+  ScheduleOverride,
   Shift,
   TimeSchedule,
 } from "@/types/models";
@@ -136,6 +140,7 @@ export default function ReasonsPage() {
   const [timeSchedules, setTimeSchedules] = useState<TimeSchedule[]>([]);
   const [dailySchedules, setDailySchedules] = useState<DailySchedule[]>([]);
   const [shiftMap, setShiftMap] = useState<Record<string, Shift>>({});
+  const [overrides, setOverrides] = useState<ScheduleOverride[]>([]);
 
   const [tab, setTab] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [search, setSearch] = useState("");
@@ -168,9 +173,26 @@ export default function ReasonsPage() {
         fetchShiftsForDailies(dailies.map((d) => d.id)),
       ]);
 
-      const missingShiftIds = Object.values(attsById)
-        .map((a) => a.shiftId ?? "")
-        .filter((sid) => sid && !dailyShifts.some((s) => s.id === sid));
+      // Approved shift swaps on the days of these attendances (a failure just
+      // falls back to the weekly schedule).
+      const attDays = Object.values(attsById)
+        .map((a) => a.timeIn ?? a.timeOut ?? a.createdAt)
+        .filter((d): d is Date => Boolean(d))
+        .map((d) => toYmd(d))
+        .sort();
+      const dayOverrides =
+        attDays.length > 0
+          ? await fetchScheduleOverrides(
+              companyId,
+              attDays[0],
+              attDays[attDays.length - 1],
+            ).catch(() => [] as ScheduleOverride[])
+          : [];
+
+      const missingShiftIds = [
+        ...Object.values(attsById).map((a) => a.shiftId ?? ""),
+        ...dayOverrides.flatMap((o) => o.add.map((a) => a.shiftId)),
+      ].filter((sid) => sid && !dailyShifts.some((s) => s.id === sid));
       const extraShifts = await fetchShiftsByIds(missingShiftIds);
 
       const mergedShiftMap: Record<string, Shift> = { ...extraShifts };
@@ -184,6 +206,7 @@ export default function ReasonsPage() {
       setTimeSchedules(slots);
       setDailySchedules(dailies);
       setShiftMap(mergedShiftMap);
+      setOverrides(dayOverrides);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -206,6 +229,7 @@ export default function ReasonsPage() {
     () => Object.fromEntries(timeSchedules.map((s) => [s.id, s])),
     [timeSchedules],
   );
+  const overridesByKey = useMemo(() => indexScheduleOverrides(overrides), [overrides]);
   const shiftsByDaily = useMemo(() => {
     const grouped: Record<string, Shift[]> = {};
     Object.values(shiftMap).forEach((s) => {
@@ -410,6 +434,7 @@ export default function ReasonsPage() {
                     shiftMap,
                     dailySchedules,
                     shiftsByDaily,
+                    overridesByKey,
                   });
 
                   const checkInVariance = computeCheckInVariance(

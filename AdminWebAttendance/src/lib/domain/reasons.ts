@@ -2,10 +2,12 @@ import type {
   Attendance,
   AttendanceRequest,
   DailySchedule,
+  ScheduleOverride,
   Shift,
   TimeSchedule,
 } from "@/types/models";
-import { parseScheduledDateTime } from "@/lib/utils/time";
+import { parseScheduledDateTime, toYmd } from "@/lib/utils/time";
+import { effectiveDayShifts } from "@/lib/domain/reports";
 
 export type CheckTimingKind =
   | "late"
@@ -44,8 +46,10 @@ export function resolveAttendanceTimeSchedule(params: {
   shiftMap: Record<string, Shift>;
   dailySchedules?: DailySchedule[];
   shiftsByDaily?: Record<string, Shift[]>;
+  /** Approved shift swaps keyed `${employeeInCompanyId}_${YYYY-MM-DD}` (indexScheduleOverrides). */
+  overridesByKey?: Record<string, ScheduleOverride>;
 }): TimeSchedule | undefined {
-  const { attendance, timeMap, shiftMap, dailySchedules, shiftsByDaily } = params;
+  const { attendance, timeMap, shiftMap, dailySchedules, shiftsByDaily, overridesByKey } = params;
   if (!attendance) return undefined;
 
   if (attendance.timeId && timeMap[attendance.timeId]) {
@@ -65,7 +69,13 @@ export function resolveAttendanceTimeSchedule(params: {
         d.employeeInCompanyId === attendance.employeeInCompanyId &&
         d.dayName?.toLowerCase() === dayName.toLowerCase(),
     );
-    const dayShifts = daily ? shiftsByDaily[daily.id] ?? [] : [];
+    const baseShifts = daily ? shiftsByDaily[daily.id] ?? [] : [];
+    // Apply approved swaps: a covering employee has no daily of their own that day.
+    const dayShifts = effectiveDayShifts(
+      baseShifts,
+      overridesByKey?.[`${attendance.employeeInCompanyId}_${toYmd(refDate)}`],
+      shiftMap,
+    );
     const shiftWithTime = dayShifts.find((s) => s.timeId && timeMap[s.timeId]);
     if (shiftWithTime?.timeId) {
       return timeMap[shiftWithTime.timeId];

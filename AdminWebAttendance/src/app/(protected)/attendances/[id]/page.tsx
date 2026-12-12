@@ -19,11 +19,13 @@ import {
 } from "@/lib/firebase/repositories/employee";
 import {
   fetchDailySchedulesForCompany,
+  fetchScheduleOverrides,
+  fetchShiftsByIds,
   fetchShiftsForDailies,
   fetchTimeSchedules,
 } from "@/lib/firebase/repositories/schedule";
-import { formatDateDisplay } from "@/lib/utils/time";
-import type { Attendance, TimeSchedule } from "@/types/models";
+import { formatDateDisplay, toYmd } from "@/lib/utils/time";
+import type { Attendance, ScheduleOverride, TimeSchedule } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
@@ -70,11 +72,34 @@ export default function AttendanceDetailPage() {
 
           let resolvedSlot: TimeSchedule | null =
             slots.find((ts) => ts.id === found.timeId) ?? null;
-          if (!resolvedSlot && dailies.length > 0 && found.employeeInCompanyId) {
+          if (!resolvedSlot && found.employeeInCompanyId) {
             const empDailies = dailies.filter(
               (d) => d.employeeInCompanyId === found.employeeInCompanyId,
             );
-            const allShifts = await fetchShiftsForDailies(empDailies.map((d) => d.id));
+            const ownShifts =
+              empDailies.length > 0
+                ? await fetchShiftsForDailies(empDailies.map((d) => d.id))
+                : [];
+            // Approved shift swaps of that day: a covering employee's shift
+            // belongs to someone else's schedule, so look it up by id too.
+            const refDate = found.timeIn ?? found.timeOut ?? found.createdAt;
+            let dayOverride: ScheduleOverride | undefined;
+            if (companyId && refDate) {
+              const ymd = toYmd(refDate);
+              dayOverride = (
+                await fetchScheduleOverrides(companyId, ymd, ymd).catch(
+                  () => [] as ScheduleOverride[],
+                )
+              ).find((o) => o.employeeInCompanyId === found.employeeInCompanyId);
+            }
+            const extraById = await fetchShiftsByIds([
+              found.shiftId ?? "",
+              ...(dayOverride?.add.map((a) => a.shiftId) ?? []),
+            ]);
+            const allShifts = [
+              ...ownShifts,
+              ...Object.values(extraById).filter((x) => !ownShifts.some((s) => s.id === x.id)),
+            ];
             const matchedShift =
               allShifts.find((s) => s.id === found.shiftId) ??
               allShifts.find((s) => s.timeId === found.timeId) ??

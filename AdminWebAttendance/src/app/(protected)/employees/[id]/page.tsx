@@ -24,6 +24,8 @@ import {
 import { fetchDepartments, fetchPositions } from "@/lib/firebase/repositories/org";
 import {
   fetchDailySchedulesForCompany,
+  fetchScheduleOverrides,
+  fetchShiftsByIds,
   fetchShiftsForDailies,
   fetchTimeSchedules,
 } from "@/lib/firebase/repositories/schedule";
@@ -33,6 +35,7 @@ import type {
   DailySchedule,
   Department,
   Position,
+  ScheduleOverride,
   Shift,
   TimeSchedule,
 } from "@/types/models";
@@ -62,6 +65,12 @@ export default function EmployeeDetailPage() {
   const [empDailies, setEmpDailies] = useState<DailySchedule[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [timeSlots, setTimeSlots] = useState<TimeSchedule[]>([]);
+  // Approved shift swaps (schedule_overrides) around today, with what they refer to.
+  const [swaps, setSwaps] = useState<{
+    overrides: ScheduleOverride[];
+    shiftById: Record<string, Shift>;
+    nameByEic: Record<string, string>;
+  }>({ overrides: [], shiftById: {}, nameByEic: {} });
 
   // Form fields
   const [staffId, setStaffId] = useState("");
@@ -106,6 +115,39 @@ export default function EmployeeDetailPage() {
             if (mine.length > 0) {
               const sList = await fetchShiftsForDailies(mine.map((m) => m.id));
               setShifts(sList);
+            }
+
+            // Approved swaps from 7 days ago to 30 days ahead; best effort only.
+            try {
+              const from = new Date();
+              from.setDate(from.getDate() - 7);
+              const to = new Date();
+              to.setDate(to.getDate() + 30);
+              const mineOverrides = (
+                await fetchScheduleOverrides(companyId, toYmd(from), toYmd(to))
+              ).filter((o) => o.employeeInCompanyId === e.id);
+              const shiftIds = mineOverrides.flatMap((o) => [
+                ...o.remove,
+                ...o.add.map((a) => a.shiftId),
+              ]);
+              const otherEics = Array.from(
+                new Set(
+                  mineOverrides.flatMap((o) =>
+                    o.add.map((a) => a.forEmployeeInCompanyId ?? ""),
+                  ),
+                ),
+              ).filter((id) => id && id !== e.id);
+              const [shiftById, others] = await Promise.all([
+                fetchShiftsByIds(shiftIds),
+                Promise.all(otherEics.map((id) => fetchEmployeeWithProfileById(id))),
+              ]);
+              const nameByEic: Record<string, string> = {};
+              otherEics.forEach((id, i) => {
+                nameByEic[id] = others[i]?.profile?.name ?? others[i]?.employee.staffId ?? id;
+              });
+              setSwaps({ overrides: mineOverrides, shiftById, nameByEic });
+            } catch (err) {
+              console.error("Employee swaps load error:", err);
             }
           }
         })
@@ -400,6 +442,52 @@ export default function EmployeeDetailPage() {
               );
             })}
           </div>
+        )}
+      </GlassCard>
+
+      <GlassCard>
+        <h2 className="mb-4 text-base font-bold text-[var(--text-primary)]">
+          {t("empApprovedSwapsTitle")}
+        </h2>
+        {swaps.overrides.length === 0 ? (
+          <p className="text-xs text-[var(--text-secondary)]">{t("empNoApprovedSwaps")}</p>
+        ) : (
+          <ul className="space-y-2 text-xs tabular-nums">
+            {[...swaps.overrides]
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((o) => {
+                const timeOf = (shiftId: string) => {
+                  const sh = swaps.shiftById[shiftId];
+                  const slot = sh?.timeId ? slotMap[sh.timeId] : undefined;
+                  return slot ? `${slot.startTime} - ${slot.endTime}` : t("shift");
+                };
+                return (
+                  <li
+                    key={o.id}
+                    className="rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3"
+                  >
+                    <p className="font-bold text-[var(--text-primary)]">{o.date}</p>
+                    <ul className="mt-1 space-y-0.5 text-[var(--text-secondary)]">
+                      {o.remove.map((id) => (
+                        <li key={`r-${id}`}>{t("empSwapHandedOver", { time: timeOf(id) })}</li>
+                      ))}
+                      {o.add.map((a) => {
+                        const name = a.forEmployeeInCompanyId
+                          ? swaps.nameByEic[a.forEmployeeInCompanyId]
+                          : undefined;
+                        return (
+                          <li key={`a-${a.shiftId}`}>
+                            {name
+                              ? t("empSwapCovering", { name, time: timeOf(a.shiftId) })
+                              : t("empSwapTookShift", { time: timeOf(a.shiftId) })}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                );
+              })}
+          </ul>
         )}
       </GlassCard>
 
