@@ -148,15 +148,30 @@ export function formatDateDisplay(d?: Date | null, lang: "en" | "km" = "en"): st
   }).format(d);
 }
 
+/**
+ * Formats with Intl but forces the day period to Latin "AM"/"PM" — the km-KH
+ * locale otherwise renders it as "ព្រឹក"/"ល្ងាច".
+ */
+export function formatWithLatinDayPeriod(
+  d: Date,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return new Intl.DateTimeFormat(locale, { ...options, hour12: true })
+    .formatToParts(d)
+    .map((p) => (p.type === "dayPeriod" ? (d.getHours() >= 12 ? "PM" : "AM") : p.value))
+    .join("");
+}
+
 export function formatDateTimeDisplay(d?: Date | null, lang: "en" | "km" = "en"): string {
   if (!d) return "--";
-  return new Intl.DateTimeFormat(lang === "km" ? "km-KH" : "en-US", {
+  return formatWithLatinDayPeriod(d, lang === "km" ? "km-KH" : "en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(d);
+  });
 }
 
 export function formatTimeDisplay(d?: Date | null): string {
