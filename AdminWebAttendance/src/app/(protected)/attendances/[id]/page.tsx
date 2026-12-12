@@ -22,7 +22,7 @@ import {
   fetchShiftsForDailies,
   fetchTimeSchedules,
 } from "@/lib/firebase/repositories/schedule";
-import { formatDateDisplay } from "@/lib/utils/time";
+import { formatDateDisplay, formatWithLatinDayPeriod } from "@/lib/utils/time";
 import type { Attendance, TimeSchedule } from "@/types/models";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -32,7 +32,7 @@ import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 function formatDateTimeSeconds(date: Date | null | undefined, lang: "en" | "km"): string {
   if (!date) return "--";
   const datePart = formatDateDisplay(date, lang);
-  const timePart = date.toLocaleTimeString(lang === "km" ? "km-KH" : "en-US", {
+  const timePart = formatWithLatinDayPeriod(date, lang === "km" ? "km-KH" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
