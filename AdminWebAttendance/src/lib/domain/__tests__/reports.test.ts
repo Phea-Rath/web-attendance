@@ -414,6 +414,68 @@ describe("reports & absent domain calculations", () => {
       expect(absents.map((r) => r.employee.id)).toEqual(["eic2"]);
     });
 
+    it("counts a completed cover shift as OT for the one who covered", () => {
+      const [sokha, daraSummary] = calculateEmployeeSummaries({
+        ...base,
+        attendances: [daraScan],
+        scheduleOverrides: overrides,
+      });
+      // Sokha's 9-hour shift, worked by Dara 08:20-17:00 (8h40m): floor = 8 OT hours.
+      expect(daraSummary.otHours).toBe(8);
+      expect(daraSummary.dailyLogs[0].remark).toContain("Cover shift counted as OT");
+      expect(sokha.otHours).toBe(0);
+    });
+
+    it("does not count OT when the cover shift was not completed or is a two-way swap", () => {
+      const open = attendanceFromMap(
+        {
+          company_id: "c1",
+          employee_in_company_id: "eic2",
+          shift_id: "sh_mon",
+          time_id: "ts1",
+          time_in: new Date(2026, 5, 1, 8, 0, 0),
+          created_at: new Date(2026, 5, 1, 8, 0, 0),
+        },
+        "a_open",
+      );
+      const [, notDone] = calculateEmployeeSummaries({
+        ...base,
+        attendances: [open],
+        scheduleOverrides: overrides,
+      });
+      expect(notDone.otHours).toBe(0);
+
+      const twoWay = [
+        overrides[0],
+        scheduleOverrideFromMap(
+          {
+            company_id: "c1",
+            employee_in_company_id: "eic2",
+            date: "2026-06-01",
+            remove: [],
+            add: [{ shift_id: "sh_mon", time_id: "ts1", for_eic: "eic1", swap_id: "w1" }],
+          },
+          "eic2_2026-06-01",
+        ),
+        scheduleOverrideFromMap(
+          {
+            company_id: "c1",
+            employee_in_company_id: "eic1",
+            date: "2026-06-01",
+            remove: ["sh_mon"],
+            add: [{ shift_id: "sh_x", time_id: "ts1", for_eic: "eic2" }],
+          },
+          "eic1_2026-06-01",
+        ),
+      ];
+      const [, swapped] = calculateEmployeeSummaries({
+        ...base,
+        attendances: [daraScan],
+        scheduleOverrides: twoWay,
+      });
+      expect(swapped.otHours).toBe(0);
+    });
+
     it("keeps a trace of the swap on both employees' daily logs", () => {
       const [sokha, daraSummary] = calculateEmployeeSummaries({
         ...base,

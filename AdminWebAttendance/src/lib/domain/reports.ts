@@ -820,6 +820,21 @@ export function calculateEmployeeSummaries(params: {
           ? [takerNames.length > 0 ? `Shift handed to ${takerNames.join(", ")}` : "Shift handed over"]
           : [];
         const swapRemarks = [...swapNotes, ...coveringNotes];
+        // Shifts taken over as a one-way cover (not a two-way swap): a completed
+        // one counts as overtime for the employee who covered.
+        const coverShiftIds = new Set(
+          (override?.add ?? [])
+            .filter(
+              (a) =>
+                a.forEmployeeInCompanyId &&
+                a.forEmployeeInCompanyId !== emp.id &&
+                !overridesByKey[`${a.forEmployeeInCompanyId}_${dayYmd}`]?.add.some(
+                  (x) => x.forEmployeeInCompanyId === emp.id,
+                ),
+            )
+            .map((a) => a.shiftId),
+        );
+        let coverOtMin = 0;
         const hasSchedule = dayShifts.length > 0 || dayWorkingHour > 0;
         if (dayShifts.length > maxDayShifts) {
           maxDayShifts = dayShifts.length;
@@ -1049,6 +1064,15 @@ export function calculateEmployeeSummaries(params: {
             dayUnapprovedLateMin += evalRes.unapprovedLateMin;
             dayUnapprovedDepartEarlyMin += evalRes.unapprovedDepartEarlyMin;
             dayWorkedMin += evalRes.workedMin;
+            if (att.timeIn && att.timeOut) {
+              for (const cs of coveredShifts) {
+                if (!coverShiftIds.has(cs.id)) continue;
+                coverOtMin += resolveScheduledBounds(
+                  cs.timeId ? timeMap[cs.timeId] : undefined,
+                  day,
+                ).scheduledMinutes;
+              }
+            }
             // On time covers every shift of the day; late still covers the
             // later shifts, since the employee was already at work.
             if (evalRes.isOnTimeShift) onTimeShiftCount += coveredShifts.length;
@@ -1086,6 +1110,12 @@ export function calculateEmployeeSummaries(params: {
               dayUnapprovedLateMin += evalRes.unapprovedLateMin;
               dayUnapprovedDepartEarlyMin += evalRes.unapprovedDepartEarlyMin;
               dayWorkedMin += evalRes.workedMin;
+              if (sh && coverShiftIds.has(sh.id) && att.timeIn && att.timeOut) {
+                coverOtMin += Math.min(
+                  evalRes.workedMin,
+                  resolveScheduledBounds(slot, day).scheduledMinutes,
+                );
+              }
               if (evalRes.isOnTimeShift) onTimeShiftCount += 1;
               if (evalRes.remark) dayRemarks.push(evalRes.remark);
               if (normalizeToken(att.statusIn) === "leave" && !hasOutOfOffice && dayLeaveCount === 0) {
@@ -1133,6 +1163,10 @@ export function calculateEmployeeSummaries(params: {
           leaveDaysTotal += dayLeaveCount;
         }
 
+        if (coverOtMin > 0) {
+          dayOtMin += coverOtMin;
+          dayRemarks.push("Cover shift counted as OT");
+        }
         const dayOtHours =
           dayOtMin >= REPORT_MIN_OT_MINUTES ? Math.floor(dayOtMin / 60) : 0;
         totalOtHours += dayOtHours;

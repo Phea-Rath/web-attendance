@@ -187,7 +187,11 @@ export default function DashboardPage() {
           ? fetchShiftsForDailies(todayDailies.map((d) => d.id))
           : Promise.resolve([]),
         fetchRequestsForEmployees(emps.map((e) => e.employee.id)),
-        fetchScheduleOverrides(companyId, todayYmd, todayYmd),
+        // Swaps are a refinement: if they cannot load, fall back to the weekly schedule.
+        fetchScheduleOverrides(companyId, todayYmd, todayYmd).catch((err) => {
+          console.error("Dashboard overrides load error:", err);
+          return [];
+        }),
       ]);
       // Apply approved shift swaps (same rule as the reports): an employee
       // who gave their shift away is not scheduled; one who took it over is.
