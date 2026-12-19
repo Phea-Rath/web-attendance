@@ -28,6 +28,7 @@ export function AppleInput({
         </label>
       )}
       <div
+        data-snow-card
         className={cn(
           "flex items-center gap-2 rounded-xl border bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm transition-all",
           "focus-within:ring-2 focus-within:ring-[#1A2B4C]/25 dark:focus-within:ring-[#0a84ff]/35",

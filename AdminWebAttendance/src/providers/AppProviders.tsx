@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/providers/ThemeProvider";
 import { I18nProvider } from "@/providers/I18nProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { CompanyProvider } from "@/providers/CompanyProvider";
+import { SeasonalSnow } from "@/components/ui/SeasonalSnow";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             <CompanyProvider>{children}</CompanyProvider>
           </AuthProvider>
         </I18nProvider>
+        <SeasonalSnow />
       </ThemeProvider>
     </ToastProvider>
   );
