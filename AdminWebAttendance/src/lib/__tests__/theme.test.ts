@@ -22,9 +22,9 @@ describe("theme", () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it("defaults to the glass style and the OS light/dark preference", () => {
+  it("defaults to the system style and the OS light/dark preference", () => {
     runInit(true);
-    expect(readThemeStyle()).toBe("glass");
+    expect(readThemeStyle()).toBe("system");
     expect(readDarkMode()).toBe(true);
     expect(localStorage.getItem(DARK_KEY)).toBeNull();
   });
@@ -48,10 +48,17 @@ describe("theme", () => {
     expect(readThemeStyle()).toBe("system");
   });
 
-  it("falls back to glass for an unknown saved style", () => {
-    localStorage.setItem(STYLE_KEY, "nope");
+  it("keeps glass for someone who chose it", () => {
+    applyThemeStyle("glass");
+    delete document.documentElement.dataset.theme;
     runInit();
     expect(readThemeStyle()).toBe("glass");
+  });
+
+  it("falls back to the default for an unknown saved style", () => {
+    localStorage.setItem(STYLE_KEY, "nope");
+    runInit();
+    expect(readThemeStyle()).toBe("system");
   });
 
   it("notifies subscribers until they unsubscribe", () => {

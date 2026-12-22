@@ -7,19 +7,21 @@
  */
 export type ThemeStyle = "glass" | "system";
 
-export const THEME_STYLES: ThemeStyle[] = ["glass", "system"];
+export const DEFAULT_THEME_STYLE: ThemeStyle = "system";
+/** In the order Settings lists them, default first. */
+export const THEME_STYLES: ThemeStyle[] = ["system", "glass"];
 export const DARK_KEY = "chomnenh_theme";
 export const STYLE_KEY = "chomnenh_theme_style";
 
 export function parseThemeStyle(value: string | null | undefined): ThemeStyle {
-  return value === "system" ? "system" : "glass";
+  return THEME_STYLES.find((style) => style === value) ?? DEFAULT_THEME_STYLE;
 }
 
 /** Runs inline in <head>, so it must stay self-contained. */
 export const THEME_INIT_SCRIPT = `(function(){try{
 var e=document.documentElement,d=localStorage.getItem("${DARK_KEY}"),s=localStorage.getItem("${STYLE_KEY}");
 e.classList.toggle("dark",d==="dark"||(d!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches));
-e.dataset.theme=s==="system"?"system":"glass";
+e.dataset.theme=${JSON.stringify(THEME_STYLES)}.indexOf(s)<0?"${DEFAULT_THEME_STYLE}":s;
 }catch(_){}})()`;
 
 const listeners = new Set<() => void>();

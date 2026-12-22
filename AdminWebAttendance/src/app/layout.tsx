@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Kantumruy_Pro } from "next/font/google";
 import { AppProviders } from "@/providers/AppProviders";
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { DEFAULT_THEME_STYLE, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,6 +36,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
+      data-theme={DEFAULT_THEME_STYLE}
       className={`${inter.variable} ${kantumruy.variable} h-full antialiased`}
     >
       <head>

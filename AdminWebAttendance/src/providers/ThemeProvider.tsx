@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useSyncExternalStore } f
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase/config";
 import {
+  DEFAULT_THEME_STYLE,
   applyDarkMode,
   applyThemeStyle,
   readDarkMode,
@@ -28,7 +29,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const themeStyle = useSyncExternalStore<ThemeStyle>(
     subscribeTheme,
     readThemeStyle,
-    () => "glass",
+    () => DEFAULT_THEME_STYLE,
   );
 
   const setDarkMode = useCallback((isDark: boolean) => {
