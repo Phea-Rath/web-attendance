@@ -223,7 +223,7 @@ function EmployeesContent() {
                 className={`h-full rounded-full ${
                   employees.length >= userLimit
                     ? "bg-[#ff3b30]"
-                    : "bg-[#1A2B4C] dark:bg-[#0a84ff]"
+                    : "bg-[var(--brand)] dark:bg-[var(--brand-fill-dark)]"
                 }`}
                 style={{ width: `${seatPct}%` }}
               />
@@ -332,7 +332,7 @@ function EmployeesContent() {
                             className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full ${
                               item.profile?.profileUrl
                                 ? "bg-transparent"
-                                : "bg-[#1A2B4C] text-xs font-bold text-white"
+                                : "bg-[var(--brand)] text-xs font-bold text-white"
                             }`}
                           >
                             {item.profile?.profileUrl ? (

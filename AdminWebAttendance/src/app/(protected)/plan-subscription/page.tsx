@@ -135,7 +135,7 @@ export default function PlanSubscriptionPage() {
           </div>
           <a href={about.telegram} target="_blank" rel="noopener noreferrer">
             <AppleButton variant="secondary">
-              <Send className="h-4 w-4 text-[#007aff]" />
+              <Send className="h-4 w-4 text-[var(--link)]" />
               {t("contactSalesTelegram")}
               <ExternalLink className="h-3.5 w-3.5" />
             </AppleButton>
@@ -153,7 +153,7 @@ export default function PlanSubscriptionPage() {
             <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
               <div
                 className={`h-full rounded-full transition-all ${
-                  staffPct >= 90 ? "bg-[#ff3b30]" : "bg-[#007aff]"
+                  staffPct >= 90 ? "bg-[#ff3b30]" : "bg-[var(--link)]"
                 }`}
                 style={{ width: `${staffPct}%` }}
               />
@@ -257,7 +257,7 @@ export default function PlanSubscriptionPage() {
 
                   <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[var(--bg-subtle)] p-3 text-xs">
                     <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                      <Users className="h-3.5 w-3.5 text-[#007aff]" />
+                      <Users className="h-3.5 w-3.5 text-[var(--link)]" />
                       <span>{t("staffCount", { count: plan.userLimit ?? 0 })}</span>
                     </div>
                     <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
@@ -342,7 +342,7 @@ export default function PlanSubscriptionPage() {
                 className="flex items-center justify-between rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3.5 hover:bg-black/5 dark:hover:bg-white/10"
               >
                 <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
-                  <Send className="h-4 w-4 text-[#007aff]" />
+                  <Send className="h-4 w-4 text-[var(--link)]" />
                   {t("telegramSales")}
                 </span>
                 <ExternalLink className="h-4 w-4 text-[var(--text-secondary)]" />
@@ -355,7 +355,7 @@ export default function PlanSubscriptionPage() {
                 className="flex items-center justify-between rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3.5 hover:bg-black/5 dark:hover:bg-white/10"
               >
                 <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
-                  <MessageCircle className="h-4 w-4 text-[#007aff]" />
+                  <MessageCircle className="h-4 w-4 text-[var(--link)]" />
                   Facebook Messenger
                 </span>
                 <ExternalLink className="h-4 w-4 text-[var(--text-secondary)]" />

@@ -163,7 +163,7 @@ export default function GroupAttendancePage() {
                       <td className="px-4 py-3">
                         <Link
                           href={`/groups/${params.id}/attendance/${r.id}`}
-                          className="flex items-center gap-2.5 font-semibold text-[var(--text-primary)] hover:text-[#007aff]"
+                          className="flex items-center gap-2.5 font-semibold text-[var(--text-primary)] hover:text-[var(--link)]"
                         >
                           <ProfileAvatar src={prof?.profileUrl} name={mName} size="sm" />
                           <span>{mName}</span>
@@ -190,7 +190,7 @@ export default function GroupAttendancePage() {
                       <td className="px-3 py-3 text-right">
                         <Link
                           href={`/groups/${params.id}/attendance/${r.id}`}
-                          className="inline-flex items-center gap-1 font-medium text-[#007aff] hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--link)] hover:underline"
                         >
                           {t("open")} <ChevronRight className="h-3.5 w-3.5" />
                         </Link>

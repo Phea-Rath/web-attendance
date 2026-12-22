@@ -387,7 +387,7 @@ export default function GroupAdminCheckInPage() {
               onClick={() => setSelectedDateStr(ymd)}
               className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                 active
-                  ? "border-[#1A2B4C] bg-[#1A2B4C] text-white dark:border-[#0a84ff] dark:bg-[#0a84ff]"
+                  ? "border-[var(--brand)] bg-[var(--brand)] text-white dark:border-[var(--brand-fill-dark)] dark:bg-[var(--brand-fill-dark)]"
                   : "apple-hairline bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -427,7 +427,7 @@ export default function GroupAdminCheckInPage() {
               onClick={() =>
                 setSelectedUids(new Set(memberRecords.map((m) => m.uid)))
               }
-              className="font-semibold text-[#007aff] hover:underline cursor-pointer"
+              className="font-semibold text-[var(--link)] hover:underline cursor-pointer"
             >
               {t("selectVisibleCount", { count: memberRecords.length })}
             </button>
@@ -500,7 +500,7 @@ export default function GroupAdminCheckInPage() {
                         return next;
                       });
                     }}
-                    className="h-4 w-4 accent-[#1A2B4C]"
+                    className="h-4 w-4 accent-[var(--brand)]"
                   />
                   <ProfileAvatar src={prof?.profileUrl} name={mName} size="md" />
                   <div className="min-w-0">
@@ -637,7 +637,7 @@ export default function GroupAdminCheckInPage() {
               type="checkbox"
               checked={overnightOut}
               onChange={(e) => setOvernightOut(e.target.checked)}
-              className="h-4 w-4 accent-[#1A2B4C]"
+              className="h-4 w-4 accent-[var(--brand)]"
             />
             <span>{t("overnightCheckoutLong")}</span>
           </label>

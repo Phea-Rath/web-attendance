@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all cursor-pointer",
               active
-                ? "bg-white text-[#1A2B4C] shadow-sm dark:bg-[#233862] dark:text-white"
+                ? "bg-white text-[var(--brand)] shadow-sm dark:bg-[var(--brand-hover)] dark:text-white"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
             )}
           >
@@ -50,7 +50,7 @@ export function SegmentedControl<T extends string>({
                 className={cn(
                   "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
                   active
-                    ? "bg-[#1A2B4C]/10 text-[#1A2B4C] dark:bg-white/15 dark:text-white"
+                    ? "bg-[var(--brand)]/10 text-[var(--brand)] dark:bg-white/15 dark:text-white"
                     : "bg-black/5 text-[var(--text-secondary)] dark:bg-white/10",
                 )}
               >

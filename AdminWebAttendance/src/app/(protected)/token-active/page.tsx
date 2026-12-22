@@ -184,7 +184,7 @@ export default function TokenActivePage() {
           <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs text-[var(--text-secondary)]">{t("planTier")}</span>
-              <span className="text-sm font-bold text-[#1A2B4C] dark:text-white">
+              <span className="text-sm font-bold text-[var(--brand)] dark:text-white">
                 {activePlanName}
               </span>
             </div>

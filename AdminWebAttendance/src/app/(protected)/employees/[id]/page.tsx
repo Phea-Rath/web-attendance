@@ -187,7 +187,7 @@ export default function EmployeeDetailPage() {
     return (
       <GlassCard className="py-12 text-center">
         <p className="text-sm text-[var(--text-secondary)]">{t("empNotFound")}</p>
-        <Link href="/employees" className="mt-3 inline-block text-xs font-semibold text-[#007aff]">
+        <Link href="/employees" className="mt-3 inline-block text-xs font-semibold text-[var(--link)]">
           ← Back to Employees
         </Link>
       </GlassCard>
@@ -224,7 +224,7 @@ export default function EmployeeDetailPage() {
             className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full ${
               data.profile?.profileUrl
                 ? "bg-transparent"
-                : "bg-[#1A2B4C] text-lg font-bold text-white"
+                : "bg-[var(--brand)] text-lg font-bold text-white"
             }`}
           >
             {data.profile?.profileUrl ? (
@@ -344,7 +344,7 @@ export default function EmployeeDetailPage() {
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-5 w-5 accent-[#1A2B4C]"
+              className="h-5 w-5 accent-[var(--brand)]"
             />
           </div>
 

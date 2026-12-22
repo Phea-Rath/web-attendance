@@ -113,7 +113,7 @@ export default function NewsDetailPage({
     return (
       <GlassCard className="py-12 text-center">
         <p className="text-sm text-[var(--text-secondary)]">{t("announcementNotFound")}</p>
-        <Link href="/news" className="mt-3 inline-block text-xs text-[#007aff]">
+        <Link href="/news" className="mt-3 inline-block text-xs text-[var(--link)]">
           {t("backToPage", { page: t("news") })}
         </Link>
       </GlassCard>
@@ -212,9 +212,9 @@ export default function NewsDetailPage({
               setReactionFilter("all");
               setReactionModalOpen(true);
             }}
-            className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)] hover:text-[#007aff] cursor-pointer"
+            className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)] hover:text-[var(--link)] cursor-pointer"
           >
-            <Eye className="h-4 w-4 text-[#007aff]" />
+            <Eye className="h-4 w-4 text-[var(--link)]" />
             {t("readersReactions", { count: seenList.length })}
           </button>
           <div className="flex flex-wrap gap-2">

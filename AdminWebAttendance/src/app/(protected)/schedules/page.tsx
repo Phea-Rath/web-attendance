@@ -311,7 +311,7 @@ export default function SchedulesPage() {
                       size="md"
                     />
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold text-[var(--text-primary)] transition-colors group-hover:text-[#007aff] dark:group-hover:text-[#0a84ff]">
+                      <h3 className="truncate text-sm font-semibold text-[var(--text-primary)] transition-colors group-hover:text-[var(--link)] dark:group-hover:text-[var(--link-dark)]">
                         {empName}
                       </h3>
                       <p className="truncate text-xs text-[var(--text-secondary)]">
@@ -373,7 +373,7 @@ export default function SchedulesPage() {
                                         onClick={() =>
                                           openEditShift(s, emp.employee.id, empName, day)
                                         }
-                                        className="text-[var(--text-secondary)] hover:text-[#007aff] cursor-pointer"
+                                        className="text-[var(--text-secondary)] hover:text-[var(--link)] cursor-pointer"
                                         title={t("editShiftBranchNote")}
                                       >
                                         <Edit3 className="h-3 w-3" />

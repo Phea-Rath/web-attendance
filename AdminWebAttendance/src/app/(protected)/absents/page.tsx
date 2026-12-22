@@ -435,9 +435,9 @@ export default function AbsentsPage() {
 
       {/* Work Period Banner when filtering specific employee */}
       {selectedEmployeeInfo && (
-        <GlassCard padding="sm" className="flex flex-wrap items-center justify-between gap-2 bg-[#007aff]/6 border-[#007aff]/20 text-xs">
+        <GlassCard padding="sm" className="flex flex-wrap items-center justify-between gap-2 bg-[var(--link)]/6 border-[var(--link)]/20 text-xs">
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
-            <Calendar className="h-4 w-4 text-[#007aff]" />
+            <Calendar className="h-4 w-4 text-[var(--link)]" />
             <span>
               {t("absWorkPeriodFor")}{" "}
               <strong>{selectedEmployeeInfo.profile?.name ?? t("employee")}</strong>:{" "}
@@ -453,7 +453,7 @@ export default function AbsentsPage() {
           <button
             type="button"
             onClick={() => setEmployeeId("")}
-            className="font-semibold text-[#007aff] hover:underline cursor-pointer"
+            className="font-semibold text-[var(--link)] hover:underline cursor-pointer"
           >
             {t("clearFilter")}
           </button>
@@ -493,7 +493,7 @@ export default function AbsentsPage() {
         </GlassCard>
         <GlassCard padding="sm" className="md:col-span-3">
           <p className="text-xs text-[var(--text-secondary)]">{t("approvedLeave")}</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-[#007aff]">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--link)]">
             {t("absDays", { count: metrics.leaveDays })}
           </p>
           <p className="mt-1 text-[11px] text-[var(--text-secondary)] tabular-nums">
@@ -504,13 +504,13 @@ export default function AbsentsPage() {
           <svg className="h-20 w-20 -rotate-90 shrink-0" viewBox="0 0 84 84">
             <circle cx="42" cy="42" r={radius} fill="none" stroke="currentColor" strokeWidth="9" className="text-black/8 dark:text-white/10" />
             <circle cx="42" cy="42" r={radius} fill="none" stroke="#34c759" strokeWidth="9" strokeDasharray={`${presentArc} ${circ}`} strokeDashoffset={0} />
-            <circle cx="42" cy="42" r={radius} fill="none" stroke="#007aff" strokeWidth="9" strokeDasharray={`${leaveArc} ${circ}`} strokeDashoffset={-presentArc} />
+            <circle cx="42" cy="42" r={radius} fill="none" stroke="var(--link)" strokeWidth="9" strokeDasharray={`${leaveArc} ${circ}`} strokeDashoffset={-presentArc} />
             <circle cx="42" cy="42" r={radius} fill="none" stroke="#ff3b30" strokeWidth="9" strokeDasharray={`${absentArc} ${circ}`} strokeDashoffset={-(presentArc + leaveArc)} />
           </svg>
           <div className="space-y-1 text-[11px] tabular-nums">
             <p className="font-semibold text-[var(--text-primary)]">{t("absShiftSplit")}</p>
             <p className="text-[#34c759]">{t("labelValue", { label: t("present"), value: metrics.presentShifts })}</p>
-            <p className="text-[#007aff]">{t("labelValue", { label: t("leave"), value: metrics.leaveShifts })}</p>
+            <p className="text-[var(--link)]">{t("labelValue", { label: t("leave"), value: metrics.leaveShifts })}</p>
             <p className="text-[#ff3b30]">{t("labelValue", { label: t("absent"), value: metrics.absentShifts })}</p>
           </div>
         </GlassCard>
@@ -556,7 +556,7 @@ export default function AbsentsPage() {
                         <div className="min-w-0">
                           <Link
                             href={`/employees/${rec.employee.id}`}
-                            className="truncate text-sm font-bold text-[var(--text-primary)] hover:text-[#007aff]"
+                            className="truncate text-sm font-bold text-[var(--text-primary)] hover:text-[var(--link)]"
                           >
                             {name}
                           </Link>
@@ -571,7 +571,7 @@ export default function AbsentsPage() {
                               .join(", ")}
                           </p>
                           {rec.leaveReason && (
-                            <p className="mt-0.5 text-xs text-[#007aff]">
+                            <p className="mt-0.5 text-xs text-[var(--link)]">
                               {t("reasonValue", { reason: rec.leaveReason })}
                             </p>
                           )}

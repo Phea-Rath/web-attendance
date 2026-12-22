@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1A2B4C] text-white">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand)] text-white">
           <Shield className="h-5 w-5" />
         </div>
         <div>

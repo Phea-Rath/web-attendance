@@ -190,7 +190,7 @@ export default function BranchMembersPage() {
                       return next;
                     });
                   }}
-                  className="h-5 w-5 accent-[#1A2B4C]"
+                  className="h-5 w-5 accent-[var(--brand)]"
                 />
               </label>
             );

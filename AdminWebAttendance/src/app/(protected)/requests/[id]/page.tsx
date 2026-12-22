@@ -223,7 +223,7 @@ export default function RequestDetailPage() {
     return (
       <GlassCard className="py-12 text-center">
         <p className="text-sm text-[var(--text-secondary)]">{t("reqNotFound")}</p>
-        <Link href="/requests" className="mt-3 inline-block text-xs font-semibold text-[#007aff]">
+        <Link href="/requests" className="mt-3 inline-block text-xs font-semibold text-[var(--link)]">
           ← Back to Requests
         </Link>
       </GlassCard>
@@ -376,7 +376,7 @@ export default function RequestDetailPage() {
                                 key={s.id}
                                 className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] cursor-pointer ${
                                   selected
-                                    ? "border-[#007aff] bg-[#007aff]/12 text-[#007aff]"
+                                    ? "border-[var(--link)] bg-[var(--link)]/12 text-[var(--link)]"
                                     : "apple-hairline bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
                                 }`}
                               >
@@ -392,7 +392,7 @@ export default function RequestDetailPage() {
                                     next[idx] = { ...ld, shiftIds: nextIds };
                                     setLeaveDetails(next);
                                   }}
-                                  className="h-3.5 w-3.5 accent-[#007aff]"
+                                  className="h-3.5 w-3.5 accent-[var(--link)]"
                                 />
                                 <span className="tabular-nums">
                                   {ts ? `${ts.startTime} - ${ts.endTime}` : t("shift")}

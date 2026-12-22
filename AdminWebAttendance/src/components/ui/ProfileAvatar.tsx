@@ -44,7 +44,7 @@ export function ProfileAvatar({
     <div
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-black/8 dark:ring-white/12",
-        showImage ? "bg-transparent" : "bg-[#1A2B4C] font-semibold text-white",
+        showImage ? "bg-transparent" : "bg-[var(--brand)] font-semibold text-white",
         SIZE_CLASSES[size],
         className,
       )}

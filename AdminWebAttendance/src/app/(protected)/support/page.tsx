@@ -31,7 +31,7 @@ export default function SupportPage() {
       value: "@chomnenh_support",
       href: about.telegram,
       icon: Send,
-      color: "text-[#007aff]",
+      color: "text-[var(--link)]",
     },
     {
       label: t("primaryHotline"),
@@ -59,7 +59,7 @@ export default function SupportPage() {
       value: t("chomnenhOfficial"),
       href: about.facebook,
       icon: MessageCircle,
-      color: "text-[#007aff]",
+      color: "text-[var(--link)]",
     },
     {
       label: t("officeLocation"),

@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             ) : item.variant === "warning" ? (
               <AlertTriangle className="h-5 w-5 shrink-0 text-[#ff9f0a]" />
             ) : (
-              <Info className="h-5 w-5 shrink-0 text-[#007aff]" />
+              <Info className="h-5 w-5 shrink-0 text-[var(--link)]" />
             );
 
           return (

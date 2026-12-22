@@ -258,7 +258,7 @@ export default function AttendancesPage() {
             onClick={() => setRespectWorkBounds((p) => !p)}
             className={`rounded-xl border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
               respectWorkBounds
-                ? "border-[#007aff]/30 bg-[#007aff]/10 text-[#007aff]"
+                ? "border-[var(--link)]/30 bg-[var(--link)]/10 text-[var(--link)]"
                 : "apple-hairline bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
             }`}
           >
@@ -453,7 +453,7 @@ export default function AttendancesPage() {
                             <td className="px-4 py-3">
                               <Link
                                 href={`/attendances/${att.id}`}
-                                className="flex items-center gap-2.5 font-semibold text-[var(--text-primary)] hover:text-[#007aff]"
+                                className="flex items-center gap-2.5 font-semibold text-[var(--text-primary)] hover:text-[var(--link)]"
                               >
                                 <ProfileAvatar
                                   src={emp?.profile?.profileUrl}

@@ -17,6 +17,13 @@
   --apple-orange: #ff9f0a;
   --apple-red: #ff3b30;
   --apple-blue: #007aff;
+  /* Brand fills and links: themes restyle these, not the components. */
+  --brand: #1a2b4c;
+  --brand-hover: #233862;
+  --brand-fill-dark: #0a84ff;
+  --brand-fill-dark-hover: #0070e0;
+  --link: #007aff;
+  --link-dark: #0a84ff;
   --shadow-glass: 0 8px 32px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
@@ -36,6 +43,52 @@
   --apple-red: #ff453a;
   --apple-blue: #0a84ff;
   --shadow-glass: 0 12px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/*
+ * "System" theme: a flat accounting-software look. White panels on cool grey,
+ * thin borders, small corners, one action blue and a navy menu bar.
+ */
+[data-theme="system"] {
+  --bg-canvas: #f0f2f5;
+  --bg-elevated: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-subtle: #f5f6f8;
+  --text-primary: #000a1e;
+  --text-secondary: #59606d;
+  --border-hairline: #d5d9df;
+  --border-glass: #d5d9df;
+  --accent-navy: #0b2545;
+  --shadow-glass: none;
+  --brand: #0073bf;
+  --brand-hover: #005f9e;
+  --brand-fill-dark: #0073bf;
+  --brand-fill-dark-hover: #0083d9;
+  --link: #0073bf;
+  --link-dark: #4fb0ee;
+  --menu-bar: #0b2545;
+  --menu-bar-active: #1d3b63;
+
+  /* Tailwind's own scale, so every rounded-* and shadow-* follows. */
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+}
+
+[data-theme="system"].dark {
+  --bg-canvas: #10161f;
+  --bg-elevated: #1a222d;
+  --bg-sidebar: #1a222d;
+  --bg-subtle: #232d3a;
+  --text-primary: #f1f4f8;
+  --text-secondary: #a3adbb;
+  --border-hairline: #344050;
+  --border-glass: #344050;
+  --accent-navy: #e2e8f0;
+  --link: #4fb0ee;
+  --menu-bar: #0a1a30;
 }
 
 @theme inline {
@@ -69,6 +122,46 @@ body {
 
 .apple-hairline {
   border-color: var(--border-hairline);
+}
+
+[data-theme="system"] body {
+  font-family: "Helvetica Neue", Helvetica, Arial, var(--font-kantumruy), sans-serif;
+}
+
+[data-theme="system"] :is(.glass-panel, .glass-sidebar) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Flat panels stay put: hover shows on the border instead of lifting. */
+[data-theme="system"] .glass-panel:hover {
+  translate: none;
+}
+[data-theme="system"] .glass-panel.cursor-pointer:hover {
+  border-color: var(--link);
+}
+
+[data-theme="system"] .ambient-orbs {
+  display: none;
+}
+
+/* Sentence-case section labels. */
+[data-theme="system"] .uppercase:is(.tracking-wide, .tracking-wider, .tracking-widest) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+[data-theme="system"] .divide-y > :not(:last-child) {
+  border-color: var(--border-hairline);
+}
+
+[data-theme="system"] thead {
+  background: var(--bg-subtle);
+}
+
+[data-theme="system"] :is(a, button):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
 }
 
 /* Custom thin macOS-style scrollbars */

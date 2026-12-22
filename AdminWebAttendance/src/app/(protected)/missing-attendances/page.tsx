@@ -442,7 +442,7 @@ export default function ReasonsPage() {
                                 {eicId ? (
                                   <Link
                                     href={`/employees/${eicId}`}
-                                    className="truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[#007aff] dark:hover:text-[#0a84ff]"
+                                    className="truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--link)] dark:hover:text-[var(--link-dark)]"
                                   >
                                     {empName}
                                   </Link>

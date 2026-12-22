@@ -79,8 +79,8 @@ const TONE_MAP: Record<BadgeTone, string> = {
   green: "bg-[#34c759]/15 text-[#1c8c38] dark:bg-[#30d158]/20 dark:text-[#6ee787]",
   orange: "bg-[#ff9f0a]/15 text-[#b86700] dark:bg-[#ff9f0a]/20 dark:text-[#ffb340]",
   red: "bg-[#ff3b30]/15 text-[#c62218] dark:bg-[#ff453a]/20 dark:text-[#ff6961]",
-  blue: "bg-[#007aff]/15 text-[#005ec4] dark:bg-[#0a84ff]/20 dark:text-[#5ac8fa]",
-  navy: "bg-[#1A2B4C]/12 text-[#1A2B4C] dark:bg-white/15 dark:text-white",
+  blue: "bg-[var(--link)]/15 text-[#005ec4] dark:bg-[var(--brand-fill-dark)]/20 dark:text-[#5ac8fa]",
+  navy: "bg-[var(--brand)]/12 text-[var(--brand)] dark:bg-white/15 dark:text-white",
   gold: "bg-[#C6A033]/18 text-[#8f6f12] dark:bg-[#d4af37]/20 dark:text-[#f5d061]",
   neutral: "bg-black/[0.06] text-[var(--text-secondary)] dark:bg-white/10",
 };

@@ -351,7 +351,7 @@ export default function DashboardPage() {
       } else if (ratio >= 0.85) {
         tierClass = "bg-[#34c759]/25 text-[#147a2e] dark:text-[#6ee787]";
       } else if (ratio >= 0.5) {
-        tierClass = "bg-[#007aff]/20 text-[#005bb5] dark:text-[#66b2ff]";
+        tierClass = "bg-[var(--link)]/20 text-[#005bb5] dark:text-[#66b2ff]";
       } else if (ratio >= 0.25) {
         tierClass = "bg-[#ff9f0a]/20 text-[#b86700] dark:text-[#ffb340]";
       } else if (uniqueStaff > 0) {
@@ -382,7 +382,7 @@ export default function DashboardPage() {
       icon: Users,
       sub: t("dashActiveCount", { count: totalActiveStaff }),
       badge: pendingCounts.joins,
-      color: "bg-[#007aff]/12 text-[#007aff]",
+      color: "bg-[var(--link)]/12 text-[var(--link)]",
     },
     {
       label: t("requests"),
@@ -497,7 +497,7 @@ export default function DashboardPage() {
             <WifiOff className="h-4 w-4 text-[#ff9f0a]" />
             {t("todaysOfflineScans", { count: offlineTodayCount })}
           </span>
-          <Link href="/attendances" className="font-semibold text-[#007aff] hover:underline">
+          <Link href="/attendances" className="font-semibold text-[var(--link)] hover:underline">
             {t("viewAll")}
           </Link>
         </div>
@@ -524,7 +524,7 @@ export default function DashboardPage() {
                 </span>
                 <div
                   title={t("dashDotTitle", { count: d.count, total: totalActiveStaff, pct: d.pct })}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-all ${d.tierClass} ${d.isTodayDot ? "ring-2 ring-[#1A2B4C] dark:ring-[#0a84ff]" : ""}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-all ${d.tierClass} ${d.isTodayDot ? "ring-2 ring-[var(--brand)] dark:ring-[var(--brand-fill-dark)]" : ""}`}
                 >
                   {d.dayNum}
                 </div>
@@ -534,7 +534,7 @@ export default function DashboardPage() {
 
           <div className="flex items-center justify-between border-t apple-hairline pt-3 text-xs text-[var(--text-secondary)]">
             <span>{totalActiveStaff} {t("totalStaff")}</span>
-            <Link href="/reports" className="font-semibold text-[#007aff] hover:underline">
+            <Link href="/reports" className="font-semibold text-[var(--link)] hover:underline">
               {t("reports")} →
             </Link>
           </div>
@@ -553,7 +553,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/attendances"
-              className="text-xs font-semibold text-[#007aff] hover:underline"
+              className="text-xs font-semibold text-[var(--link)] hover:underline"
             >
               {t("viewAll")}
             </Link>
@@ -584,7 +584,7 @@ export default function DashboardPage() {
             <RingProgress
               value={todayRequestsCount}
               total={Math.max(totalActiveStaff, 1)}
-              color="#007aff"
+              color="var(--link)"
               label={t("dashTodayRequests")}
               sublabel={t("dashPendingCount", { count: pendingCounts.requests })}
             />
@@ -712,7 +712,7 @@ export default function DashboardPage() {
           </h2>
           <Link
             href="/attendances"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#007aff] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link)] hover:underline"
           >
             {t("viewAll")}
             <ArrowRight className="h-3.5 w-3.5" />

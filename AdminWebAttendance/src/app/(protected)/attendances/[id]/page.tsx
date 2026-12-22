@@ -102,7 +102,7 @@ export default function AttendanceDetailPage() {
     return (
       <GlassCard className="py-12 text-center">
         <p className="text-sm text-[var(--text-secondary)]">{t("attRecordNotFound")}</p>
-        <Link href="/attendances" className="mt-3 inline-block text-xs font-semibold text-[#007aff]">
+        <Link href="/attendances" className="mt-3 inline-block text-xs font-semibold text-[var(--link)]">
           {t("backToAttLogs")}
         </Link>
       </GlassCard>

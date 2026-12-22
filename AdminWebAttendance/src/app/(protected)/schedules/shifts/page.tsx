@@ -380,7 +380,7 @@ function AssignShiftsContent() {
                   setSelectedEmpIds(new Set(filteredEmployees.map((e) => e.employee.id)));
                 }
               }}
-              className="text-xs font-semibold text-[#007aff] cursor-pointer"
+              className="text-xs font-semibold text-[var(--link)] cursor-pointer"
             >
               {selectedEmpIds.size === filteredEmployees.length && filteredEmployees.length > 0
                 ? t("clear")
@@ -435,7 +435,7 @@ function AssignShiftsContent() {
                   key={emp.employee.id}
                   className={`flex items-center gap-3 rounded-xl border p-2.5 text-xs cursor-pointer transition-colors ${
                     checked
-                      ? "border-[#1A2B4C] bg-[#1A2B4C]/8 dark:border-[#0a84ff] dark:bg-[#0a84ff]/15"
+                      ? "border-[var(--brand)] bg-[var(--brand)]/8 dark:border-[var(--brand-fill-dark)] dark:bg-[var(--brand-fill-dark)]/15"
                       : "apple-hairline hover:bg-[var(--bg-subtle)]"
                   }`}
                 >
@@ -443,7 +443,7 @@ function AssignShiftsContent() {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleEmp(emp.employee.id)}
-                    className="h-4 w-4 shrink-0 accent-[#1A2B4C]"
+                    className="h-4 w-4 shrink-0 accent-[var(--brand)]"
                   />
                   <ProfileAvatar
                     src={emp.profile?.profileUrl}
@@ -597,7 +597,7 @@ function AssignShiftsContent() {
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#007aff]">{t("useTemplate")}</span>
+                <span className="text-xs font-semibold text-[var(--link)]">{t("useTemplate")}</span>
               </button>
             );
           })}

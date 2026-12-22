@@ -477,7 +477,7 @@ function LoginDevicesContent() {
                     <button
                       type="button"
                       onClick={() => void copyCode(item.deviceCode)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#007aff] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--link)] cursor-pointer"
                     >
                       <Copy className="h-3 w-3" />
                       {t("copyId")}
@@ -576,7 +576,7 @@ function LoginDevicesContent() {
                     <button
                       type="button"
                       onClick={() => void copyCode(d.currentDeviceCode)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#007aff] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--link)] cursor-pointer"
                     >
                       <Copy className="h-3 w-3" />
                       {t("copy")}
@@ -653,7 +653,7 @@ function LoginDevicesContent() {
                     <button
                       type="button"
                       onClick={() => void copyCode(d.currentDeviceCode)}
-                      className="shrink-0 font-semibold text-[#007aff] cursor-pointer"
+                      className="shrink-0 font-semibold text-[var(--link)] cursor-pointer"
                     >
                       {t("copy")}
                     </button>

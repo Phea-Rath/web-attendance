@@ -45,13 +45,7 @@ import { SpotlightSearch } from "@/components/ui/SpotlightSearch";
 import { TopEmployeesModal } from "@/components/features/TopEmployeesModal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: number;
-}
+import { SystemMenuBar, isNavActive, type NavGroup } from "@/components/layout/SystemMenuBar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -67,7 +61,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     loadingSubscription,
     pendingCounts,
   } = useCompany();
-  const { darkMode, toggleDarkMode } = useTheme();
+  const { darkMode, toggleDarkMode, themeStyle } = useTheme();
+  const isSystem = themeStyle === "system";
   const { lang, toggleLang, t } = useI18n();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -132,7 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   }, [pathname]);
 
-  const navGroups: Array<{ title: string; items: NavItem[] }> = useMemo(
+  const navGroups: NavGroup[] = useMemo(
     () => [
       {
         title: t("navCore"),
@@ -202,6 +197,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [t, pendingCounts],
   );
 
+  // The menu bar shows the dashboard as its own tab, ahead of the sections.
+  const [coreGroup, ...otherGroups] = navGroups;
+  const [homeItem, ...attendanceItems] = coreGroup.items;
+  const menuGroups: NavGroup[] = [
+    { title: t("attendance"), items: attendanceItems },
+    ...otherGroups,
+  ];
+
+  const headerButton = isSystem
+    ? "border-transparent text-white hover:bg-[var(--menu-bar-active)]"
+    : "apple-hairline bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]";
+
+  const companyLogo = (
+    <div
+      className={cn(
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 ring-black/8 dark:ring-white/15",
+        isSystem ? "h-8 w-8" : "h-11 w-11",
+        activeCompany?.logo ? "bg-transparent" : "bg-[var(--brand)]",
+      )}
+    >
+      {activeCompany?.logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={activeCompany.logo}
+          alt={activeCompany.name}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Image
+          src="/assets/logo-hr.png"
+          alt={activeCompany?.name ?? "Company"}
+          width={44}
+          height={44}
+          className="h-full w-full object-cover"
+        />
+      )}
+    </div>
+  );
+
   const mobileTabs = useMemo(
     () => [
       { label: t("attendance"), href: "/attendances", icon: Clock },
@@ -229,29 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           href="/companies"
           className="group relative flex items-center gap-3 rounded-2xl p-2 transition-colors duration-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
         >
-          <div
-            className={cn(
-              "relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 ring-black/8 dark:ring-white/15",
-              activeCompany?.logo ? "bg-transparent" : "bg-[#1A2B4C]",
-            )}
-          >
-            {activeCompany?.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={activeCompany.logo}
-                alt={activeCompany.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <Image
-                src="/assets/logo-hr.png"
-                alt={activeCompany?.name ?? "Company"}
-                width={44}
-                height={44}
-                className="h-full w-full object-cover"
-              />
-            )}
-          </div>
+          {companyLogo}
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-center gap-1.5">
               <p className="truncate text-[13px] font-semibold tracking-tight text-[var(--text-primary)]">
@@ -289,9 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
-                const active =
-                  pathname === item.href ||
-                  (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+                const active = isNavActive(pathname, item.href);
                 return (
                   <Link
                     key={item.href}
@@ -299,7 +309,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn(
                       "flex items-center justify-between rounded-xl px-3 py-2 text-[13px] font-medium transition-all",
                       active
-                        ? "bg-[#1A2B4C] text-white shadow-sm dark:bg-[#0a84ff]"
+                        ? "bg-[var(--brand)] text-white shadow-sm dark:bg-[var(--brand-fill-dark)]"
                         : "text-[var(--text-primary)]/85 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
                     )}
                   >
@@ -366,18 +376,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Subtle Apple Ambient Wallpaper Orbs for Frosted-Glass Refraction */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden"
+        className="ambient-orbs pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden"
       >
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#007aff]/12 blur-3xl dark:bg-[#0a84ff]/14" />
+        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[var(--link)]/12 blur-3xl dark:bg-[var(--brand-fill-dark)]/14" />
         <div className="absolute right-0 top-1/4 h-[28rem] w-[28rem] rounded-full bg-[#C6A033]/10 blur-3xl dark:bg-[#d4af37]/10" />
-        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[#1A2B4C]/8 blur-3xl dark:bg-[#5ac8fa]/8" />
+        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[var(--brand)]/8 blur-3xl dark:bg-[#5ac8fa]/8" />
       </div>
 
       <div className="relative z-10 flex min-h-screen">
       {/* Desktop Sidebar */}
-      <aside className="glass-sidebar sticky top-0 hidden h-screen w-64 shrink-0 border-r lg:block">
-        {sidebarContent}
-      </aside>
+      {!isSystem && (
+        <aside className="glass-sidebar sticky top-0 hidden h-screen w-64 shrink-0 border-r lg:block">
+          {sidebarContent}
+        </aside>
+      )}
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
@@ -406,37 +418,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Frosted Header Bar */}
-        <header className="glass-sidebar sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b px-4 sm:px-6 print:hidden">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header
+          className={cn(
+            "sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-6 print:hidden",
+            isSystem ? "h-14 bg-[var(--menu-bar)]" : "glass-sidebar h-16 border-b",
+          )}
+        >
+          <div className="flex h-full items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-xl p-2 text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"
+              className={cn("rounded-xl border p-2 lg:hidden", isSystem ? headerButton : "border-transparent text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]")}
               aria-label={t("openMenu")}
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSpotlightOpen(true)}
-              className="hidden sm:flex items-center gap-2.5 rounded-xl border apple-hairline bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer w-64 justify-between"
-            >
-              <span className="flex items-center gap-2 truncate">
-                <Search className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{t("search")}...</span>
-              </span>
-              <kbd className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold">
-                ⌘K
-              </kbd>
-            </button>
+            {isSystem ? (
+              <>
+                <Link
+                  href="/companies"
+                  className="hidden items-center gap-2.5 text-white lg:flex"
+                >
+                  {companyLogo}
+                  <span className="max-w-36 truncate text-sm font-bold">
+                    {activeCompany?.name || t("company")}
+                  </span>
+                </Link>
+                <SystemMenuBar home={homeItem} groups={menuGroups} pathname={pathname} />
+              </>
+            ) : (
+                <button
+                  type="button"
+                  onClick={() => setSpotlightOpen(true)}
+                  className="hidden sm:flex items-center gap-2.5 rounded-xl border apple-hairline bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer w-64 justify-between"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Search className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t("search")}...</span>
+                  </span>
+                  <kbd className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold">
+                    ⌘K
+                  </kbd>
+                </button>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setSpotlightOpen(true)}
-              className="rounded-xl p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] sm:hidden"
+              title={`${t("search")} (⌘K)`}
+              className={cn(
+                "rounded-xl p-2",
+                isSystem
+                  ? "text-white hover:bg-[var(--menu-bar-active)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] sm:hidden",
+              )}
               aria-label={t("search")}
             >
               <Search className="h-4 w-4" />
@@ -446,7 +484,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => router.push("/company-qr")}
               title={t("qrCode")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border apple-hairline bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className={cn("flex h-9 w-9 items-center justify-center rounded-xl border cursor-pointer", headerButton)}
             >
               <QrCode className="h-4 w-4" />
             </button>
@@ -455,16 +493,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setTopEmployeesOpen(true)}
               title={t("topEmployees")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border apple-hairline bg-[var(--bg-elevated)] text-[#C6A033] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className={cn("flex h-9 w-9 items-center justify-center rounded-xl border cursor-pointer", headerButton)}
             >
-              <Award className="h-4 w-4" />
+              <Award className="h-4 w-4 text-[#C6A033]" />
             </button>
 
             <button
               type="button"
               onClick={() => router.push("/notifications")}
               title={t("notifications")}
-              className="relative flex h-9 w-9 items-center justify-center rounded-xl border apple-hairline bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className={cn("relative flex h-9 w-9 items-center justify-center rounded-xl border cursor-pointer", headerButton)}
             >
               <Bell className="h-4 w-4" />
               {pendingCounts.notifications > 0 && (
@@ -477,7 +515,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleLang}
-              className="flex h-9 items-center gap-1 rounded-xl border apple-hairline bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className={cn("flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold cursor-pointer", headerButton)}
               title={t("language")}
             >
               <span>{lang === "km" ? "🇰🇭 KM" : "🇺🇸 EN"}</span>
@@ -487,7 +525,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleDarkMode}
               title={darkMode ? t("lightMode") : t("darkMode")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border apple-hairline bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className={cn("flex h-9 w-9 items-center justify-center rounded-xl border cursor-pointer", headerButton)}
             >
               {darkMode ? (
                 <Sun className="h-4 w-4 text-[#ff9f0a]" />
@@ -495,6 +533,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Moon className="h-4 w-4" />
               )}
             </button>
+
+            {isSystem && (
+              <Link
+                href="/profile"
+                title={displayName}
+                aria-label={t("profile")}
+                className="ml-1 hidden lg:block"
+              >
+                <ProfileAvatar
+                  src={profile?.profileUrl}
+                  name={displayName}
+                  size="sm"
+                  className="h-8 w-8 text-xs"
+                />
+              </Link>
+            )}
           </div>
         </header>
 
@@ -516,7 +570,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/plan-subscription"
-                className="rounded-xl bg-[#1A2B4C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#233862]"
+                className="rounded-xl bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-hover)]"
               >
                 {t("planAndSubscription")}
               </Link>
@@ -543,9 +597,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav className="glass-sidebar fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t py-2 px-1 lg:hidden print:hidden">
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;
-          const active =
-            pathname === tab.href ||
-            (tab.href !== "/dashboard" && pathname.startsWith(`${tab.href}/`));
+          const active = isNavActive(pathname, tab.href);
           return (
             <Link
               key={tab.href}
@@ -553,7 +605,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 "relative flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[10px] font-medium transition-colors",
                 active
-                  ? "text-[#1A2B4C] dark:text-[#0a84ff] font-semibold"
+                  ? "text-[var(--brand)] dark:text-[var(--link-dark)] font-semibold"
                   : "text-[var(--text-secondary)]",
               )}
             >

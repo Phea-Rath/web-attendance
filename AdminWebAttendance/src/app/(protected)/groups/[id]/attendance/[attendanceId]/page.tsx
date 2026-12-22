@@ -192,7 +192,7 @@ export default function GroupAttendanceDetailPage() {
 
       <GlassCard className="space-y-4">
         <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-          <Clock className="h-4 w-4 text-[#007aff]" />
+          <Clock className="h-4 w-4 text-[var(--link)]" />
           {t("editCheckRecord")}
         </div>
 
@@ -235,7 +235,7 @@ export default function GroupAttendanceDetailPage() {
             type="checkbox"
             checked={overnight}
             onChange={(e) => setOvernight(e.target.checked)}
-            className="h-4 w-4 accent-[#1A2B4C]"
+            className="h-4 w-4 accent-[var(--brand)]"
           />
           <span>{t("overnightCheckout")}</span>
         </label>

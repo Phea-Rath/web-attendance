@@ -390,7 +390,7 @@ export function GroupForm({
             type="checkbox"
             checked={isPublish}
             onChange={(e) => setIsPublish(e.target.checked)}
-            className="h-5 w-5 accent-[#1A2B4C]"
+            className="h-5 w-5 accent-[var(--brand)]"
           />
         </div>
 
@@ -551,7 +551,7 @@ export function GroupForm({
                   });
                 }
               }}
-              className="font-semibold text-[#007aff] cursor-pointer"
+              className="font-semibold text-[var(--link)] cursor-pointer"
             >
               {t("toggleVisible")}
             </button>
@@ -606,7 +606,7 @@ export function GroupForm({
                       type="checkbox"
                       checked={Boolean(sel)}
                       onChange={() => toggleMember(e.employee.id)}
-                      className="h-4 w-4 accent-[#1A2B4C]"
+                      className="h-4 w-4 accent-[var(--brand)]"
                     />
                     <ProfileAvatar
                       src={e.profile?.profileUrl}

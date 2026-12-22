@@ -265,7 +265,7 @@ export default function TelegramServicePage() {
                   onClick={() => setSelectedBranchId(ch.branchId ?? "")}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
                     isSelected
-                      ? "border-[#1A2B4C] bg-[#1A2B4C] text-white dark:border-[#0a84ff] dark:bg-[#0a84ff]"
+                      ? "border-[var(--brand)] bg-[var(--brand)] text-white dark:border-[var(--brand-fill-dark)] dark:bg-[var(--brand-fill-dark)]"
                       : "apple-hairline bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-black/[0.06]"
                   }`}
                 >
@@ -349,7 +349,7 @@ export default function TelegramServicePage() {
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="h-5 w-5 accent-[#1A2B4C]"
+                className="h-5 w-5 accent-[var(--brand)]"
               />
             </label>
 

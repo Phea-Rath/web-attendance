@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Kantumruy_Pro } from "next/font/google";
 import { AppProviders } from "@/providers/AppProviders";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,6 +38,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${kantumruy.variable} h-full antialiased`}
     >
+      <head>
+        {/* Applies the saved theme before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <AppProviders>{children}</AppProviders>
       </body>

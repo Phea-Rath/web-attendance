@@ -193,7 +193,7 @@ function VerifyOtpContent() {
                 onChange={(e) => handleDigitChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 aria-label={`OTP digit ${idx + 1}`}
-                className="h-12 w-full rounded-2xl border apple-hairline bg-[var(--bg-elevated)] text-center text-lg font-bold tabular-nums text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[#1A2B4C]/30 dark:focus:ring-[#0a84ff]/40"
+                className="h-12 w-full rounded-2xl border apple-hairline bg-[var(--bg-elevated)] text-center text-lg font-bold tabular-nums text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 dark:focus:ring-[var(--brand-fill-dark)]/40"
               />
             ))}
           </div>
@@ -210,7 +210,7 @@ function VerifyOtpContent() {
             type="button"
             disabled={countdown > 0 || resending || !phone}
             onClick={handleResend}
-            className="inline-flex items-center gap-1 font-semibold text-[#007aff] disabled:opacity-50 dark:text-[#0a84ff] cursor-pointer"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--link)] disabled:opacity-50 dark:text-[var(--link-dark)] cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
             {countdown > 0 ? t("resendInSec", { sec: countdown }) : t("resendCode")}
