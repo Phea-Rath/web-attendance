@@ -282,7 +282,7 @@ export default function NotificationsPage() {
 
   const getCategoryIcon = (cat: NotifCategory, type?: string | null) => {
     if ((type ?? "").toLowerCase().includes("join")) {
-      return <UserPlus className="h-4 w-4 text-[#007aff]" />;
+      return <UserPlus className="h-4 w-4 text-[var(--link)]" />;
     }
     switch (cat) {
       case "leave":
@@ -294,7 +294,7 @@ export default function NotificationsPage() {
       case "announcement":
         return <Megaphone className="h-4 w-4 text-[#C6A033]" />;
       default:
-        return <Bell className="h-4 w-4 text-[#007aff]" />;
+        return <Bell className="h-4 w-4 text-[var(--link)]" />;
     }
   };
 
@@ -367,7 +367,7 @@ export default function NotificationsPage() {
                 padding="sm"
                 className={`flex items-start justify-between gap-4 transition-all ${
                   route ? "cursor-pointer hover:ring-1 hover:ring-[#C6A033]/50" : ""
-                } ${unread ? "border-l-4 border-l-[#007aff]" : ""}`}
+                } ${unread ? "border-l-4 border-l-[var(--link)]" : ""}`}
                 onClick={() => void handleOpenNotification(n)}
               >
                 <div className="flex items-start gap-3">

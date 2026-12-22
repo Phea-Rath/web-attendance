@@ -29,7 +29,7 @@ export function AppleButton({
 
   const variantClass =
     variant === "primary"
-      ? "bg-[#1A2B4C] text-white hover:bg-[#233862] dark:bg-[#0a84ff] dark:hover:bg-[#0070e0] shadow-sm"
+      ? "bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)] dark:bg-[var(--brand-fill-dark)] dark:hover:bg-[var(--brand-fill-dark-hover)] shadow-sm"
       : variant === "gold"
         ? "bg-[#C6A033] text-white hover:bg-[#b59129] shadow-sm"
         : variant === "danger"

@@ -672,7 +672,7 @@ export default function ReportsPage() {
                     onClick={() => void handleExportSummaryExcel()}
                     className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-[#007aff]" />
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--link)]" />
                     {t("summaryExcel")}
                   </button>
                 </div>
@@ -795,7 +795,7 @@ export default function ReportsPage() {
             onClick={() => setEmployeeFilter("")}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               employeeFilter === ""
-                ? "border-[#1A2B4C] bg-[#1A2B4C] text-white dark:border-[#0a84ff] dark:bg-[#0a84ff]"
+                ? "border-[var(--brand)] bg-[var(--brand)] text-white dark:border-[var(--brand-fill-dark)] dark:bg-[var(--brand-fill-dark)]"
                 : "apple-hairline bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -813,7 +813,7 @@ export default function ReportsPage() {
                 }
                 className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   selected
-                    ? "border-[#1A2B4C] bg-[#1A2B4C] text-white dark:border-[#0a84ff] dark:bg-[#0a84ff]"
+                    ? "border-[var(--brand)] bg-[var(--brand)] text-white dark:border-[var(--brand-fill-dark)] dark:bg-[var(--brand-fill-dark)]"
                     : "apple-hairline bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 }`}
               >
@@ -833,10 +833,10 @@ export default function ReportsPage() {
       {selectedEmployeeInfo && (
         <GlassCard
           padding="sm"
-          className="flex flex-wrap items-center justify-between gap-2 bg-[#007aff]/6 border-[#007aff]/20 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2 bg-[var(--link)]/6 border-[var(--link)]/20 text-xs"
         >
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
-            <Calendar className="h-4 w-4 text-[#007aff]" />
+            <Calendar className="h-4 w-4 text-[var(--link)]" />
             <span>
               <strong>{selectedEmployeeInfo.profile?.name ?? t("employee")}</strong> · {t("workPeriod")}:{" "}
               {selectedEmployeeInfo.employee.startWorkDate
@@ -886,7 +886,7 @@ export default function ReportsPage() {
           {/* KPI Grid including Total Shifts */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             {[
-              { label: t("repTotalShifts"), value: totals.totalShifts, color: "text-[#1A2B4C] dark:text-[#0a84ff]" },
+              { label: t("repTotalShifts"), value: totals.totalShifts, color: "text-[var(--brand)] dark:text-[var(--link-dark)]" },
               { label: t("repPresentDays"), value: totals.present, color: "text-[#34c759]" },
               { label: t("repLateEvents"), value: totals.late, color: "text-[#ff9f0a]" },
               { label: t("repEarlyOuts"), value: totals.earlyOut, color: "text-[#ff3b30]" },
@@ -906,7 +906,7 @@ export default function ReportsPage() {
           <GlassCard padding="sm" className="grid gap-3 sm:grid-cols-6 text-center text-xs">
             <div>
               <p className="text-[var(--text-secondary)]">{t("leaveRequests")}</p>
-              <p className="mt-0.5 text-lg font-bold tabular-nums text-[#007aff]">{requestOverview.leave}</p>
+              <p className="mt-0.5 text-lg font-bold tabular-nums text-[var(--link)]">{requestOverview.leave}</p>
             </div>
             <div>
               <p className="text-[var(--text-secondary)]">{t("overtimeRequests")}</p>
@@ -946,7 +946,7 @@ export default function ReportsPage() {
                     <circle cx="55" cy="55" r={donutRadius} fill="none" stroke="#34c759" strokeWidth="14" strokeDasharray={`${segPresent} ${donutCirc}`} strokeDashoffset={0} />
                     <circle cx="55" cy="55" r={donutRadius} fill="none" stroke="#ff9f0a" strokeWidth="14" strokeDasharray={`${segLate} ${donutCirc}`} strokeDashoffset={-segPresent} />
                     <circle cx="55" cy="55" r={donutRadius} fill="none" stroke="#af52de" strokeWidth="14" strokeDasharray={`${segEarlyOut} ${donutCirc}`} strokeDashoffset={-(segPresent + segLate)} />
-                    <circle cx="55" cy="55" r={donutRadius} fill="none" stroke="#007aff" strokeWidth="14" strokeDasharray={`${segLeave} ${donutCirc}`} strokeDashoffset={-(segPresent + segLate + segEarlyOut)} />
+                    <circle cx="55" cy="55" r={donutRadius} fill="none" stroke="var(--link)" strokeWidth="14" strokeDasharray={`${segLeave} ${donutCirc}`} strokeDashoffset={-(segPresent + segLate + segEarlyOut)} />
                     <circle cx="55" cy="55" r={donutRadius} fill="none" stroke="#ff3b30" strokeWidth="14" strokeDasharray={`${segAbsent} ${donutCirc}`} strokeDashoffset={-(segPresent + segLate + segEarlyOut + segLeave)} />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -960,7 +960,7 @@ export default function ReportsPage() {
                     { label: t("repOnTimeShifts"), val: totals.onTimeShifts, dot: "bg-[#34c759]" },
                     { label: t("repLateCheckins"), val: totals.late, dot: "bg-[#ff9f0a]" },
                     { label: t("repEarlyDepartures"), val: totals.earlyOut, dot: "bg-[#af52de]" },
-                    { label: t("repLeaveDays"), val: totals.leave, dot: "bg-[#007aff]" },
+                    { label: t("repLeaveDays"), val: totals.leave, dot: "bg-[var(--link)]" },
                     { label: t("repAbsentDaysShort"), val: totals.absent, dot: "bg-[#ff3b30]" },
                   ].map((item) => (
                     <div key={item.label} className="flex items-center justify-between gap-2">
@@ -999,7 +999,7 @@ export default function ReportsPage() {
                           <>
                             <div className="bg-[#34c759]" style={{ height: `${hOn}%` }} />
                             <div className="bg-[#ff9f0a]" style={{ height: `${hLate}%` }} />
-                            <div className="bg-[#007aff]" style={{ height: `${hLeave}%` }} />
+                            <div className="bg-[var(--link)]" style={{ height: `${hLeave}%` }} />
                             <div className="bg-[#ff3b30]" style={{ height: `${hAbsent}%` }} />
                           </>
                         )}
@@ -1076,14 +1076,14 @@ export default function ReportsPage() {
                     <td className="px-3 py-3 text-[#ff9f0a]">
                       {s.lateCount} ({s.lateMinutes}m)
                     </td>
-                    <td className="px-3 py-3 text-[#007aff]">
+                    <td className="px-3 py-3 text-[var(--link)]">
                       {s.earlyTimes} ({s.earlyMinutes}m)
                     </td>
                     <td className="px-3 py-3 text-[#ff3b30]">
                       {s.earlyOutCount} ({s.earlyOutMinutes}m)
                     </td>
                     <td className="px-3 py-3 text-[#ff3b30] font-semibold">{s.absentCount}</td>
-                    <td className="px-3 py-3 text-[#007aff]">{s.leaveCount}</td>
+                    <td className="px-3 py-3 text-[var(--link)]">{s.leaveCount}</td>
                     <td className="px-3 py-3">{s.otHours}h / {s.oooHours}h</td>
                     <td className="px-3 py-3 font-medium">
                       {s.totalWorkedHours}h

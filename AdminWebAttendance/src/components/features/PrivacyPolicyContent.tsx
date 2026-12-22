@@ -354,7 +354,7 @@ const SECTIONS: PolicySection[] = [
           the account and take reasonable measures to promptly delete such data from our records. If
           you become aware of any data we may have collected from children under age 18, please
           contact us at{" "}
-          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
             chomnenhpos@gmail.com
           </a>
           .
@@ -394,7 +394,7 @@ const SECTIONS: PolicySection[] = [
         </p>
         <p>
           If you have questions or comments about your privacy rights, you may email us at{" "}
-          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
             chomnenhpos@gmail.com
           </a>
           .
@@ -448,7 +448,7 @@ const SECTIONS: PolicySection[] = [
       <div className="space-y-3">
         <p>
           If you have questions or comments about this notice, you may email us at{" "}
-          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
             chomnenhpos@gmail.com
           </a>{" "}
           or contact us by post at:
@@ -456,7 +456,7 @@ const SECTIONS: PolicySection[] = [
         <div className="rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-4 text-xs">
           <p className="font-bold text-[var(--text-primary)]">Chomnenh Technology</p>
           <p className="mt-1 flex items-center gap-1.5 text-[var(--text-secondary)]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#007aff]" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--link)]" />
             14 D BETON SENSOK PHNOM PENH, Phnom Penh, 120101 121208, Cambodia
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-[var(--text-secondary)]">
@@ -479,7 +479,7 @@ const SECTIONS: PolicySection[] = [
         withdraw your consent to our processing of your personal information. These rights may be
         limited in some circumstances by applicable law. To request to review, update, or delete
         your personal information, please contact{" "}
-        <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+        <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
           chomnenhpos@gmail.com
         </a>
         .
@@ -502,7 +502,7 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
   const inner = (
     <div className="space-y-5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
       <div className="space-y-2 border-b apple-hairline pb-4">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#007aff]">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--link)]">
           <ShieldCheck className="h-4 w-4" />
           {t("privacyLastUpdated")}
         </div>
@@ -531,7 +531,7 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
         <p>
           <strong className="text-[var(--text-primary)]">Questions or concerns?</strong> Contact us
           at{" "}
-          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
             chomnenhpos@gmail.com
           </a>
           . If you do not agree with our policies and practices, please do not use our Services.
@@ -555,7 +555,7 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
           and technical safeguards are in place.{" "}
           <strong className="text-[var(--text-primary)]">Rights:</strong> Exercise your privacy
           rights anytime via{" "}
-          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+          <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
             chomnenhpos@gmail.com
           </a>
           .
@@ -572,9 +572,9 @@ export function PrivacyPolicyContent({ embedded = false }: { embedded?: boolean 
               key={sec.id}
               type="button"
               onClick={() => scrollToSection(sec.id)}
-              className="flex items-center gap-2 rounded-xl border apple-hairline bg-[var(--bg-elevated)] px-3 py-2 text-left text-xs font-medium text-[#007aff] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className="flex items-center gap-2 rounded-xl border apple-hairline bg-[var(--bg-elevated)] px-3 py-2 text-left text-xs font-medium text-[var(--link)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#007aff]/12 text-[10px] font-bold">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--link)]/12 text-[10px] font-bold">
                 {sec.number}
               </span>
               <span className="truncate">{sec.title}</span>

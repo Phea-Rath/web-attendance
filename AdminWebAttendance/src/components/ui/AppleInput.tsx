@@ -31,7 +31,7 @@ export function AppleInput({
         data-snow-card
         className={cn(
           "flex items-center gap-2 rounded-xl border bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm transition-all",
-          "focus-within:ring-2 focus-within:ring-[#1A2B4C]/25 dark:focus-within:ring-[#0a84ff]/35",
+          "focus-within:ring-2 focus-within:ring-[var(--brand)]/25 dark:focus-within:ring-[var(--brand-fill-dark)]/35",
           error
             ? "border-[#ff3b30] ring-2 ring-[#ff3b30]/20"
             : "apple-hairline",
@@ -73,7 +73,7 @@ export function AppleTextarea({
       )}
       <textarea
         className={cn(
-          "w-full rounded-xl border bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/65 focus:outline-none focus:ring-2 focus:ring-[#1A2B4C]/25 dark:focus-within:ring-[#0a84ff]/35",
+          "w-full rounded-xl border bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/65 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/25 dark:focus-within:ring-[var(--brand-fill-dark)]/35",
           error ? "border-[#ff3b30]" : "apple-hairline",
           className,
         )}
@@ -104,7 +104,7 @@ export function AppleSelect({
       )}
       <select
         className={cn(
-          "w-full rounded-xl border bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[#1A2B4C]/25 dark:focus:ring-[#0a84ff]/35",
+          "w-full rounded-xl border bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/25 dark:focus:ring-[var(--brand-fill-dark)]/35",
           error ? "border-[#ff3b30]" : "apple-hairline",
           className,
         )}

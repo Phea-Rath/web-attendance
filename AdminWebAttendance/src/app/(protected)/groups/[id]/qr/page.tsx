@@ -244,7 +244,7 @@ export default function GroupQrPage() {
               type="checkbox"
               checked={isLateReason}
               onChange={(e) => setIsLateReason(e.target.checked)}
-              className="h-4 w-4 accent-[#1A2B4C]"
+              className="h-4 w-4 accent-[var(--brand)]"
             />
           </label>
           <label className="flex items-center justify-between rounded-xl bg-[var(--bg-subtle)] p-3 cursor-pointer">
@@ -253,7 +253,7 @@ export default function GroupQrPage() {
               type="checkbox"
               checked={isEarlyOutReason}
               onChange={(e) => setIsEarlyOutReason(e.target.checked)}
-              className="h-4 w-4 accent-[#1A2B4C]"
+              className="h-4 w-4 accent-[var(--brand)]"
             />
           </label>
           <label className="flex items-center justify-between rounded-xl bg-[var(--bg-subtle)] p-3 cursor-pointer">
@@ -262,7 +262,7 @@ export default function GroupQrPage() {
               type="checkbox"
               checked={isRate}
               onChange={(e) => setIsRate(e.target.checked)}
-              className="h-4 w-4 accent-[#1A2B4C]"
+              className="h-4 w-4 accent-[var(--brand)]"
             />
           </label>
         </div>

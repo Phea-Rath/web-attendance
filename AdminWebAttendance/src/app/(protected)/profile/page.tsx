@@ -81,7 +81,7 @@ export default function ProfilePage() {
         <div className="flex items-center gap-4">
           <div
             className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full ${
-              profile?.profileUrl ? "bg-transparent" : "bg-[#1A2B4C] text-lg font-bold text-white"
+              profile?.profileUrl ? "bg-transparent" : "bg-[var(--brand)] text-lg font-bold text-white"
             }`}
           >
             {profile?.profileUrl ? (
@@ -123,7 +123,7 @@ export default function ProfilePage() {
               className="flex items-center justify-between px-5 py-4 hover:bg-[var(--bg-subtle)] transition-colors"
             >
               <div className="flex items-center gap-3.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[#1A2B4C] dark:text-[#0a84ff]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--brand)] dark:text-[var(--link-dark)]">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>

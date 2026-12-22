@@ -404,7 +404,7 @@ export default function RequestsPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           {!req.seen && (
-                            <span className="h-2 w-2 shrink-0 rounded-full bg-[#007aff]" />
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--link)]" />
                           )}
                           <h3 className="truncate text-sm font-bold text-[var(--text-primary)]">
                             {empName}
@@ -435,7 +435,7 @@ export default function RequestsPage() {
                     {req.employeeReason || t("noReasonSpecified")}
                   </p>
                   {detailSummary && (
-                    <p className="text-[11px] font-medium text-[#007aff] dark:text-[#0a84ff] tabular-nums">
+                    <p className="text-[11px] font-medium text-[var(--link)] dark:text-[var(--link-dark)] tabular-nums">
                       {detailSummary}
                     </p>
                   )}

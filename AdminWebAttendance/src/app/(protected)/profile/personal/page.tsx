@@ -74,7 +74,7 @@ function PersonalProfileForm({
       <div className="flex items-center gap-4">
         <div
           className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full ${
-            profile?.profileUrl ? "bg-transparent" : "bg-[#1A2B4C] text-lg font-bold text-white"
+            profile?.profileUrl ? "bg-transparent" : "bg-[var(--brand)] text-lg font-bold text-white"
           }`}
         >
           {profile?.profileUrl ? (

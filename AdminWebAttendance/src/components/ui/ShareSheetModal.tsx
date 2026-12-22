@@ -249,7 +249,7 @@ export function ShareSheetModal({
             onClick={() => handleChannelShare("Telegram")}
             className="flex flex-col items-center gap-1.5 rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10"
           >
-            <Send className="h-4 w-4 text-[#007aff]" />
+            <Send className="h-4 w-4 text-[var(--link)]" />
             <span>{t("shareViaTelegram")}</span>
           </a>
           <a

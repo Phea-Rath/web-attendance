@@ -100,7 +100,7 @@ function InsetGroupedSection({
                   <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]/55" />
                 )}
                 {row.externalHref && (
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#007aff] dark:text-[#0a84ff]" />
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--link)] dark:text-[var(--link-dark)]" />
                 )}
               </span>
             </div>
@@ -431,7 +431,7 @@ export default function CompaniesPage() {
           label: t("companyCode"),
           icon: Hash,
           value: activeCompany.code ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[#007aff] dark:text-[#0a84ff]">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[var(--link)] dark:text-[var(--link-dark)]">
               {activeCompany.code}
               <Copy className="h-3.5 w-3.5" />
             </span>
@@ -447,7 +447,7 @@ export default function CompaniesPage() {
           label: t("phone"),
           icon: Phone,
           value: activeCompany.phone ? (
-            <span className="text-[#007aff] dark:text-[#0a84ff]">
+            <span className="text-[var(--link)] dark:text-[var(--link-dark)]">
               {activeCompany.phone}
             </span>
           ) : (
@@ -460,7 +460,7 @@ export default function CompaniesPage() {
           label: t("email"),
           icon: Mail,
           value: activeCompany.email ? (
-            <span className="text-[#007aff] dark:text-[#0a84ff]">
+            <span className="text-[var(--link)] dark:text-[var(--link-dark)]">
               {activeCompany.email}
             </span>
           ) : (
@@ -518,7 +518,7 @@ export default function CompaniesPage() {
           label: t("hqLocation"),
           icon: MapPin,
           value: (
-            <span className="font-medium text-[#007aff] dark:text-[#0a84ff]">
+            <span className="font-medium text-[var(--link)] dark:text-[var(--link-dark)]">
               {hasCoordinates ? t("openInMaps") : t("setLocation")}
             </span>
           ),
@@ -572,7 +572,7 @@ export default function CompaniesPage() {
           key: "qr",
           label: t("attendanceQr"),
           icon: QrCode,
-          value: <span className="text-[#007aff] dark:text-[#0a84ff]">{t("viewPrint")}</span>,
+          value: <span className="text-[var(--link)] dark:text-[var(--link-dark)]">{t("viewPrint")}</span>,
           href: "/company-qr",
         },
       ]
@@ -653,7 +653,7 @@ export default function CompaniesPage() {
                   onClick={() => openEdit(activeCompany)}
                   className={cn(
                     "group relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] ring-1 ring-black/0 transition-transform active:scale-95 dark:ring-white/15 cursor-pointer",
-                    activeCompany.logo ? "bg-transparent" : "bg-[#1A2B4C] text-white",
+                    activeCompany.logo ? "bg-transparent" : "bg-[var(--brand)] text-white",
                   )}
                   title={t("updateCompany")}
                 >
@@ -689,7 +689,7 @@ export default function CompaniesPage() {
                       <button
                         type="button"
                         onClick={() => void copyText(activeCompany.code!, t("companyCode"))}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 font-mono font-semibold text-[#007aff] transition-colors hover:bg-black/[0.06] dark:text-[#0a84ff] dark:hover:bg-white/10 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 font-mono font-semibold text-[var(--link)] transition-colors hover:bg-black/[0.06] dark:text-[var(--link-dark)] dark:hover:bg-white/10 cursor-pointer"
                       >
                         <span>{activeCompany.code}</span>
                         <Copy className="h-3 w-3" />
@@ -759,7 +759,7 @@ export default function CompaniesPage() {
                     barColor={
                       staffCount >= userLimit
                         ? "bg-[#ff3b30]"
-                        : "bg-[#007aff] dark:bg-[#0a84ff]"
+                        : "bg-[var(--link)] dark:bg-[var(--brand-fill-dark)]"
                     }
                   />
                   <QuotaRow
@@ -797,7 +797,7 @@ export default function CompaniesPage() {
                         <div
                           className={cn(
                             "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl",
-                            c.logo ? "bg-transparent" : "bg-[#1A2B4C] text-white",
+                            c.logo ? "bg-transparent" : "bg-[var(--brand)] text-white",
                           )}
                         >
                           {c.logo ? (
@@ -828,7 +828,7 @@ export default function CompaniesPage() {
                           <button
                             type="button"
                             onClick={() => selectCompany(c.id)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#007aff] hover:underline dark:text-[#0a84ff] cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link)] hover:underline dark:text-[var(--link-dark)] cursor-pointer"
                           >
                             <Check className="h-3.5 w-3.5" />
                             {t("switch")}
@@ -872,7 +872,7 @@ export default function CompaniesPage() {
             <div
               className={cn(
                 "flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl",
-                modalPreviewLogo ? "bg-transparent" : "bg-[#1A2B4C] text-white",
+                modalPreviewLogo ? "bg-transparent" : "bg-[var(--brand)] text-white",
               )}
             >
               {modalPreviewLogo ? (
@@ -887,7 +887,7 @@ export default function CompaniesPage() {
               )}
             </div>
             <div className="space-y-1">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[#007aff] dark:text-[#0a84ff] hover:bg-black/[0.06] dark:hover:bg-white/10">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--link)] dark:text-[var(--link-dark)] hover:bg-black/[0.06] dark:hover:bg-white/10">
                 <Camera className="h-3.5 w-3.5" />
                 {logoFile ? logoFile.name : modalPreviewLogo ? t("changeLogo") : t("uploadLogo")}
                 <input

@@ -228,7 +228,7 @@ function LoginContent() {
           </p>
 
           <GlassCard padding="sm" className="overflow-hidden">
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#1A2B4C]/5">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[var(--brand)]/5">
               <video
                 key={slides[slideIdx]}
                 src={slides[slideIdx]}
@@ -250,7 +250,7 @@ function LoginContent() {
                   onClick={() => setSlideIdx(idx)}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     idx === slideIdx
-                      ? "w-6 bg-[#1A2B4C] dark:bg-[#0a84ff]"
+                      ? "w-6 bg-[var(--brand)] dark:bg-[var(--brand-fill-dark)]"
                       : "w-1.5 bg-[var(--text-secondary)]/30"
                   }`}
                 />
@@ -264,7 +264,7 @@ function LoginContent() {
           <GlassCard padding="lg" className="rounded-3xl">
             {showVerifyView ? (
               <div className="space-y-5 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#007aff]/15 text-[#007aff]">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--link)]/15 text-[var(--link)]">
                   <ShieldCheck className="h-7 w-7" />
                 </div>
                 <div>
@@ -415,7 +415,7 @@ function LoginContent() {
                           type="checkbox"
                           checked={agreedPrivacy}
                           onChange={(e) => setAgreedPrivacy(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 accent-[#1A2B4C] cursor-pointer"
+                          className="mt-0.5 h-4 w-4 accent-[var(--brand)] cursor-pointer"
                         />
                         <span>
                           {t("iAgreeToThe")}{" "}
@@ -426,7 +426,7 @@ function LoginContent() {
                               ev.stopPropagation();
                               setPrivacyModalOpen(true);
                             }}
-                            className="font-semibold text-[#007aff] underline cursor-pointer"
+                            className="font-semibold text-[var(--link)] underline cursor-pointer"
                           >
                             {t("privacyPolicy")}
                           </button>
@@ -439,7 +439,7 @@ function LoginContent() {
                     <div className="flex items-center justify-between text-xs">
                       <Link
                         href="/phone-signin"
-                        className="font-medium text-[#007aff] hover:underline"
+                        className="font-medium text-[var(--link)] hover:underline"
                       >
                         SMS OTP {t("signIn")}
                       </Link>
@@ -450,14 +450,14 @@ function LoginContent() {
                             setForgotEmail(identifier.includes("@") ? identifier : "");
                             setForgotModalOpen(true);
                           }}
-                          className="font-medium text-[#007aff] hover:underline cursor-pointer"
+                          className="font-medium text-[var(--link)] hover:underline cursor-pointer"
                         >
                           {t("forgotPassword")}
                         </button>
                       ) : (
                         <Link
                           href="/forgot-password-phone"
-                          className="font-medium text-[#007aff] hover:underline"
+                          className="font-medium text-[var(--link)] hover:underline"
                         >
                           {t("forgotPassword")}
                         </Link>
@@ -543,7 +543,7 @@ function LoginContent() {
                     onClick={() =>
                       setAuthMode((p) => (p === "signin" ? "signup" : "signin"))
                     }
-                    className="font-semibold text-[#1A2B4C] hover:underline dark:text-[#0a84ff] cursor-pointer"
+                    className="font-semibold text-[var(--brand)] hover:underline dark:text-[var(--link-dark)] cursor-pointer"
                   >
                     {authMode === "signin" ? t("signUp") : t("signIn")}
                   </button>

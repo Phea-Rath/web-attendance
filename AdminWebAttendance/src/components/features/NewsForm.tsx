@@ -250,7 +250,7 @@ export function NewsForm({
                   type="button"
                   onClick={() => editor.chain().focus().toggleBold().run()}
                   className={`rounded-lg p-1.5 ${
-                    editor.isActive("bold") ? "bg-[#1A2B4C] text-white" : "hover:bg-black/10"
+                    editor.isActive("bold") ? "bg-[var(--brand)] text-white" : "hover:bg-black/10"
                   }`}
                   title={t("fmtBold")}
                 >
@@ -260,7 +260,7 @@ export function NewsForm({
                   type="button"
                   onClick={() => editor.chain().focus().toggleItalic().run()}
                   className={`rounded-lg p-1.5 ${
-                    editor.isActive("italic") ? "bg-[#1A2B4C] text-white" : "hover:bg-black/10"
+                    editor.isActive("italic") ? "bg-[var(--brand)] text-white" : "hover:bg-black/10"
                   }`}
                   title={t("fmtItalic")}
                 >
@@ -270,7 +270,7 @@ export function NewsForm({
                   type="button"
                   onClick={() => editor.chain().focus().toggleUnderline().run()}
                   className={`rounded-lg p-1.5 ${
-                    editor.isActive("underline") ? "bg-[#1A2B4C] text-white" : "hover:bg-black/10"
+                    editor.isActive("underline") ? "bg-[var(--brand)] text-white" : "hover:bg-black/10"
                   }`}
                   title={t("fmtUnderline")}
                 >
@@ -281,7 +281,7 @@ export function NewsForm({
                   onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
                   className={`rounded-lg p-1.5 ${
                     editor.isActive("heading", { level: 2 })
-                      ? "bg-[#1A2B4C] text-white"
+                      ? "bg-[var(--brand)] text-white"
                       : "hover:bg-black/10"
                   }`}
                   title={t("fmtHeading")}
@@ -292,7 +292,7 @@ export function NewsForm({
                   type="button"
                   onClick={() => editor.chain().focus().toggleBulletList().run()}
                   className={`rounded-lg p-1.5 ${
-                    editor.isActive("bulletList") ? "bg-[#1A2B4C] text-white" : "hover:bg-black/10"
+                    editor.isActive("bulletList") ? "bg-[var(--brand)] text-white" : "hover:bg-black/10"
                   }`}
                   title={t("fmtBullet")}
                 >
@@ -302,7 +302,7 @@ export function NewsForm({
                   type="button"
                   onClick={() => editor.chain().focus().toggleOrderedList().run()}
                   className={`rounded-lg p-1.5 ${
-                    editor.isActive("orderedList") ? "bg-[#1A2B4C] text-white" : "hover:bg-black/10"
+                    editor.isActive("orderedList") ? "bg-[var(--brand)] text-white" : "hover:bg-black/10"
                   }`}
                   title={t("fmtNumbered")}
                 >
@@ -312,7 +312,7 @@ export function NewsForm({
                   type="button"
                   onClick={() => editor.chain().focus().toggleBlockquote().run()}
                   className={`rounded-lg p-1.5 ${
-                    editor.isActive("blockquote") ? "bg-[#1A2B4C] text-white" : "hover:bg-black/10"
+                    editor.isActive("blockquote") ? "bg-[var(--brand)] text-white" : "hover:bg-black/10"
                   }`}
                   title={t("fmtQuote")}
                 >
@@ -397,7 +397,7 @@ export function NewsForm({
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                 <div
-                  className="h-full bg-[#007aff] transition-all"
+                  className="h-full bg-[var(--link)] transition-all"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -420,10 +420,10 @@ export function NewsForm({
                 </div>
               ))}
               {pendingPreviews.map((item, idx) => (
-                <div key={item.url} className="group relative aspect-video overflow-hidden rounded-xl border border-dashed border-[#007aff]/60">
+                <div key={item.url} className="group relative aspect-video overflow-hidden rounded-xl border border-dashed border-[var(--link)]/60">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={item.url} alt="" className="h-full w-full object-cover" />
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-[#007aff] px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-[var(--link)] dark:bg-[var(--brand-fill-dark)] px-1.5 py-0.5 text-[9px] font-semibold text-white">
                     {t("newBadge")}
                   </span>
                   <button

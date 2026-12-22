@@ -126,7 +126,7 @@ export default function PhoneSignInPage() {
                 }
               />
               <div className="flex justify-end text-xs">
-                <Link href={forgotHref} className="font-medium text-[#007aff] hover:underline">
+                <Link href={forgotHref} className="font-medium text-[var(--link)] hover:underline">
                   {t("forgotPassword")}
                 </Link>
               </div>

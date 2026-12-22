@@ -13,6 +13,7 @@ import {
   Mail,
   MessageSquareHeart,
   Moon,
+  Palette,
   Shield,
   ShieldAlert,
   Trophy,
@@ -21,6 +22,7 @@ import {
 import { db } from "@/lib/firebase/config";
 import { useAuth } from "@/providers/AuthProvider";
 import { useTheme } from "@/providers/ThemeProvider";
+import { ThemeStylePicker } from "@/components/features/ThemeStylePicker";
 import { useI18n } from "@/providers/I18nProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -65,6 +67,19 @@ export default function SettingsPage() {
 
       {/* Preferences Card */}
       <GlassCard padding="none" className="divide-y apple-hairline overflow-hidden">
+        <div className="px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Palette className="h-4 w-4 text-[var(--text-secondary)]" />
+            <div>
+              <p id="theme-style-label" className="text-sm font-semibold text-[var(--text-primary)]">
+                {t("themeStyle")}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">{t("themeStyleSub")}</p>
+            </div>
+          </div>
+          <ThemeStylePicker labelledBy="theme-style-label" className="mt-4 sm:pl-7" />
+        </div>
+
         <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-3">
             <Moon className="h-4 w-4 text-[var(--text-secondary)]" />
@@ -81,7 +96,7 @@ export default function SettingsPage() {
             type="checkbox"
             checked={darkMode}
             onChange={(e) => setDarkMode(e.target.checked)}
-            className="h-5 w-5 accent-[#1A2B4C]"
+            className="h-5 w-5 accent-[var(--brand)]"
           />
         </div>
 
@@ -125,7 +140,7 @@ export default function SettingsPage() {
             onChange={(e) =>
               updateSettings({ notificationEnabled: e.target.checked })
             }
-            className="h-5 w-5 accent-[#1A2B4C]"
+            className="h-5 w-5 accent-[var(--brand)]"
           />
         </div>
 
@@ -147,7 +162,7 @@ export default function SettingsPage() {
             onChange={(e) =>
               updateSettings({ topEmployeeEnabled: e.target.checked })
             }
-            className="h-5 w-5 accent-[#1A2B4C]"
+            className="h-5 w-5 accent-[var(--brand)]"
           />
         </div>
       </GlassCard>

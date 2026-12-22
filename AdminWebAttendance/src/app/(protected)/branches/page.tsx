@@ -255,9 +255,9 @@ export default function BranchesPage() {
         </div>
       </div>
 
-      <GlassCard padding="sm" className="flex flex-wrap items-center justify-between gap-3 bg-[#007aff]/5 border-[#007aff]/20">
+      <GlassCard padding="sm" className="flex flex-wrap items-center justify-between gap-3 bg-[var(--link)]/5 border-[var(--link)]/20">
         <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
-          <Info className="h-4 w-4 shrink-0 text-[#007aff]" />
+          <Info className="h-4 w-4 shrink-0 text-[var(--link)]" />
           <span>
             {t("branchHelp")}
           </span>
@@ -352,7 +352,7 @@ export default function BranchesPage() {
                       ? t("radiusPill", { radius: b.distance ?? 50 })
                       : t("usesHqLocation")}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#007aff]/12 px-2.5 py-1 text-xs font-semibold text-[#007aff] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--link)]/12 px-2.5 py-1 text-xs font-semibold text-[var(--link)] tabular-nums">
                     <Users className="h-3.5 w-3.5" />
                     {t("assignedStaff", { count: memberCounts[b.id] ?? 0 })}
                   </span>

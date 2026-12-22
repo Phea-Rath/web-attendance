@@ -332,7 +332,7 @@ export default function HolidaysPage() {
                     isSelectedCell
                       ? "border-[#C6A033] ring-2 ring-[#C6A033]/40 bg-[#C6A033]/5"
                       : isTodayCell
-                        ? "border-[#1A2B4C] ring-1 ring-[#1A2B4C]/30 dark:border-[#0a84ff]"
+                        ? "border-[var(--brand)] ring-1 ring-[var(--brand)]/30 dark:border-[var(--brand-fill-dark)]"
                         : "apple-hairline bg-[var(--bg-elevated)]/60"
                   }`}
                 >
@@ -340,7 +340,7 @@ export default function HolidaysPage() {
                     <span
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
                         isTodayCell
-                          ? "bg-[#1A2B4C] text-white dark:bg-[#0a84ff]"
+                          ? "bg-[var(--brand)] text-white dark:bg-[var(--brand-fill-dark)]"
                           : "text-[var(--text-primary)]"
                       }`}
                     >
@@ -398,7 +398,7 @@ export default function HolidaysPage() {
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="text-xs font-semibold text-[#007aff] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer"
               >
                 {t("showAll")}
               </button>
@@ -531,7 +531,7 @@ export default function HolidaysPage() {
                   type="button"
                   onClick={() => setColor(c)}
                   className={`h-7 w-7 rounded-full cursor-pointer transition-transform ${
-                    color === c ? "scale-110 ring-2 ring-[#1A2B4C] ring-offset-2" : ""
+                    color === c ? "scale-110 ring-2 ring-[var(--brand)] ring-offset-2" : ""
                   }`}
                   style={{ backgroundColor: c }}
                 />

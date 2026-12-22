@@ -5,7 +5,7 @@ import type { PolicySection } from "@/components/features/PrivacyPolicyContent";
 /** Khmer translation of the Privacy Notice (same sections as the English one). */
 
 const Email = () => (
-  <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[#007aff] underline">
+  <a href="mailto:chomnenhpos@gmail.com" className="font-semibold text-[var(--link)] underline">
     chomnenhpos@gmail.com
   </a>
 );
@@ -393,7 +393,7 @@ export const SECTIONS_KM: PolicySection[] = [
         <div className="rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-4 text-xs">
           <p className="font-bold text-[var(--text-primary)]">Chomnenh Technology</p>
           <p className="mt-1 flex items-center gap-1.5 text-[var(--text-secondary)]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#007aff]" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--link)]" />
             14 D BETON SENSOK PHNOM PENH, Phnom Penh, 120101 121208, Cambodia
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-[var(--text-secondary)]">

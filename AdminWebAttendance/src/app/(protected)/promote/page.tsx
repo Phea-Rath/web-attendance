@@ -135,7 +135,7 @@ export default function PromotePage() {
       {/* Hero Carousel Card */}
       <GlassCard padding="lg" className="grid gap-8 lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-6 space-y-5">
-          <span className="inline-flex rounded-full bg-[#1A2B4C]/10 px-3 py-1 text-xs font-semibold text-[#1A2B4C] dark:bg-white/10 dark:text-white">
+          <span className="inline-flex rounded-full bg-[var(--brand)]/10 px-3 py-1 text-xs font-semibold text-[var(--brand)] dark:bg-white/10 dark:text-white">
             0{slideIdx + 1} / 0{SHOWCASE_SLIDES.length}
           </span>
           <h2 className="text-2xl font-bold text-[var(--text-primary)]">
@@ -202,7 +202,7 @@ export default function PromotePage() {
                   onClick={() => setSlideIdx(i)}
                   className={`h-2 rounded-full transition-all cursor-pointer ${
                     i === slideIdx
-                      ? "w-6 bg-[#1A2B4C] dark:bg-[#0a84ff]"
+                      ? "w-6 bg-[var(--brand)] dark:bg-[var(--brand-fill-dark)]"
                       : "w-2 bg-[var(--text-secondary)]/30"
                   }`}
                 />
@@ -239,7 +239,7 @@ export default function PromotePage() {
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">{t("watchVideoGuide")}</p>
                 </div>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1A2B4C] text-white dark:bg-[#0a84ff]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white dark:bg-[var(--brand-fill-dark)]">
                   <Play className="h-4 w-4 ml-0.5" />
                 </div>
               </button>
@@ -273,7 +273,7 @@ export default function PromotePage() {
                 href={videoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-sm font-semibold text-[#007aff] underline"
+                className="inline-block text-sm font-semibold text-[var(--link)] underline"
               >
                 {videoUrl}
               </a>

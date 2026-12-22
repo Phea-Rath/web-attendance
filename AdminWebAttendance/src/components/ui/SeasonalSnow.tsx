@@ -215,7 +215,7 @@ export function SeasonalSnow() {
   const pileLayerRef = useRef<HTMLDivElement>(null);
   const clumpLayerRef = useRef<HTMLDivElement>(null);
   const powderLayerRef = useRef<HTMLDivElement>(null);
-  const { darkMode } = useTheme();
+  const { darkMode, themeStyle } = useTheme();
   const darkRef = useRef(darkMode);
   const redrawRef = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(false);
@@ -223,7 +223,7 @@ export function SeasonalSnow() {
   useEffect(() => {
     darkRef.current = darkMode;
     redrawRef.current?.();
-  }, [darkMode]);
+  }, [darkMode, themeStyle]);
 
   // Decide on the client only, so the server render never mismatches.
   useEffect(() => {

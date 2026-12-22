@@ -139,8 +139,8 @@ export default function TutorialsPage() {
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.desc}</p>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#007aff]">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1A2B4C] text-white dark:bg-[#0a84ff]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--link)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand)] text-white dark:bg-[var(--brand-fill-dark)]">
                 <Play className="h-3.5 w-3.5 ml-0.5" />
               </span>
               <span>{item.url?.trim() ? t("watchVideo") : t("comingSoon")}</span>
@@ -178,7 +178,7 @@ export default function TutorialsPage() {
             >
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
                 {guideTab === "schedules" ? (
-                  <CalendarClock className="h-4 w-4 text-[#007aff]" />
+                  <CalendarClock className="h-4 w-4 text-[var(--link)]" />
                 ) : (
                   <UsersRound className="h-4 w-4 text-[#C6A033]" />
                 )}
@@ -221,7 +221,7 @@ export default function TutorialsPage() {
               href={activeVideo.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-semibold text-[#007aff] underline"
+              className="text-sm font-semibold text-[var(--link)] underline"
             >
               {t("openUrl", { url: activeVideo.url })}
             </a>
