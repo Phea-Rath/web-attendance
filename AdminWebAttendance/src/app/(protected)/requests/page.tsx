@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Check, FileText, RefreshCw, Search, UserPlus, X } from "lucide-react";
 import { useCompany } from "@/providers/CompanyProvider";
 import { useI18n } from "@/providers/I18nProvider";
@@ -16,6 +17,7 @@ import {
   fetchTimeRangeDetailsForRequests,
   formatRequestTypeLabel,
   normalizeRequestType,
+  parseRequestTypeParam,
 } from "@/lib/firebase/repositories/request";
 import {
   approveJoinRequest,
@@ -45,7 +47,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ProfileAvatar } from "@/components/ui/ProfileAvatar";
 import { ChomnenhLoader } from "@/components/ui/ChomnenhLoader";
 
-export default function RequestsPage() {
+function RequestsContent() {
+  const searchParams = useSearchParams();
   const toast = useToast();
   const { activeCompany, userLimit, branches } = useCompany();
   const { lang, t } = useI18n();
@@ -61,7 +64,9 @@ export default function RequestsPage() {
   const [positions, setPositions] = useState<Position[]>([]);
 
   const [tab, setTab] = useState<"pending" | "approved" | "rejected" | "joins" | "all">("pending");
-  const [typeFilter, setTypeFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState<string>(() =>
+    parseRequestTypeParam(searchParams.get("type")),
+  );
   const [search, setSearch] = useState("");
 
   const [approvingJoin, setApprovingJoin] = useState<JoinRequest | null>(null);
@@ -505,5 +510,19 @@ export default function RequestsPage() {
         </div>
       </ModalSheet>
     </div>
+  );
+}
+
+export default function RequestsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-20">
+          <ChomnenhLoader />
+        </div>
+      }
+    >
+      <RequestsContent />
+    </Suspense>
   );
 }

@@ -884,14 +884,15 @@ export default function ReportsPage() {
       ) : viewTab === "overview" ? (
         <div className="space-y-5">
           {/* KPI Grid including Total Shifts */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {[
               { label: t("repTotalShifts"), value: totals.totalShifts, color: "text-[var(--brand)] dark:text-[var(--link-dark)]" },
               { label: t("repPresentDays"), value: totals.present, color: "text-[#34c759]" },
               { label: t("repLateEvents"), value: totals.late, color: "text-[#ff9f0a]" },
               { label: t("repEarlyOuts"), value: totals.earlyOut, color: "text-[#ff3b30]" },
               { label: t("repAbsentDays"), value: totals.absent, color: "text-[#ff3b30]" },
-              { label: t("repLeaveDaysOt"), value: t("repDaysHours", { days: totals.leave, hours: totals.otHours }), color: "text-[#C6A033]" },
+              { label: t("leaveDays"), value: totals.leave, color: "text-[var(--link)]" },
+              { label: t("otHours"), value: totals.otHours, color: "text-[#C6A033]" },
             ].map((kpi) => (
               <GlassCard key={kpi.label} padding="sm">
                 <p className="text-xs text-[var(--text-secondary)]">{kpi.label}</p>

@@ -32,6 +32,19 @@ export function normalizeRequestType(raw?: string | null): NormalizedRequestType
   return "leave";
 }
 
+export type RequestTypeCounts = Record<NormalizedRequestType, number>;
+
+export function countRequestTypes(types: Iterable<string | null | undefined>): RequestTypeCounts {
+  const counts: RequestTypeCounts = { leave: 0, over_time: 0, out_of_office: 0 };
+  for (const type of types) counts[normalizeRequestType(type)] += 1;
+  return counts;
+}
+
+/** Reads a ?type= link parameter; anything unknown means "all types". */
+export function parseRequestTypeParam(value: string | null): NormalizedRequestType | "" {
+  return value === "leave" || value === "over_time" || value === "out_of_office" ? value : "";
+}
+
 export function formatRequestTypeLabel(raw?: string | null): string {
   const norm = normalizeRequestType(raw);
   if (norm === "over_time") return "Overtime";

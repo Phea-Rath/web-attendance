@@ -24,12 +24,14 @@ import {
   readNotificationHiddenSet,
   readNotificationSeenSet,
 } from "@/lib/firebase/repositories/notification";
+import { type RequestTypeCounts, countRequestTypes } from "@/lib/firebase/repositories/request";
 import {
   type Branch,
   type Company,
   type SubscriptionPlan,
   branchFromMap,
   companyFromMap,
+  requestFromMap,
   subscriptionPlanFromMap,
 } from "@/types/models";
 import {
@@ -48,6 +50,7 @@ interface PendingCounts {
   notifications: number;
   joins: number;
   requests: number;
+  requestsByType: RequestTypeCounts;
   attendanceReasons: number;
   shiftSwaps: number;
 }
@@ -88,6 +91,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
     notifications: 0,
     joins: 0,
     requests: 0,
+    requestsByType: countRequestTypes([]),
     attendanceReasons: 0,
     shiftSwaps: 0,
   });
@@ -179,6 +183,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
           notifications: 0,
           joins: 0,
           requests: 0,
+          requestsByType: countRequestTypes([]),
           attendanceReasons: 0,
           shiftSwaps: 0,
         });
@@ -308,7 +313,11 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (employeeIds.length === 0) {
       queueMicrotask(() => {
-        setPendingCounts((prev) => ({ ...prev, requests: 0 }));
+        setPendingCounts((prev) => ({
+          ...prev,
+          requests: 0,
+          requestsByType: countRequestTypes([]),
+        }));
       });
       return;
     }
@@ -317,7 +326,7 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
     for (let i = 0; i < employeeIds.length; i += 30) {
       chunks.push(employeeIds.slice(i, i + 30));
     }
-    const countsByChunk: Record<number, number> = {};
+    const typesByChunk: Record<number, Array<string | null | undefined>> = {};
     const unsubs = chunks.map((chunk, idx) =>
       onSnapshot(
         query(
@@ -326,9 +335,13 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
           where("status", "==", "pending"),
         ),
         (snap) => {
-          countsByChunk[idx] = snap.size;
-          const total = Object.values(countsByChunk).reduce((acc, n) => acc + n, 0);
-          setPendingCounts((prev) => ({ ...prev, requests: total }));
+          typesByChunk[idx] = snap.docs.map((d) => requestFromMap(d.data(), d.id).type);
+          const types = Object.values(typesByChunk).flat();
+          setPendingCounts((prev) => ({
+            ...prev,
+            requests: types.length,
+            requestsByType: countRequestTypes(types),
+          }));
         },
         () => {},
       ),
