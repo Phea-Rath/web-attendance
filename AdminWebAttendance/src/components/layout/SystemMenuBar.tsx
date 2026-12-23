@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils/time";
@@ -31,6 +31,44 @@ function CountBadge({ count }: { count: number }) {
     <span className="rounded-full bg-[#d9252a] px-1.5 text-[10px] font-bold leading-4 text-white tabular-nums">
       {count > 99 ? "99+" : count}
     </span>
+  );
+}
+
+/**
+ * Dropdown panel shown in the browser's top layer, like a native select's
+ * options: no z-index on the page (snow, toasts, modals) can cover it.
+ */
+function MenuPanel({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    const anchor = panel?.parentElement;
+    if (!panel || !anchor) return;
+    // The top layer is positioned against the window, not the tab.
+    const place = () => {
+      const r = anchor.getBoundingClientRect();
+      panel.style.left = `${r.left}px`;
+      panel.style.top = `${r.bottom}px`;
+    };
+    place();
+    panel.showPopover?.(); // older browsers show it as a plain fixed panel
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, { capture: true });
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      popover="manual"
+      className="fixed inset-auto m-0 min-w-56 rounded-b-md border border-t-0 apple-hairline bg-[var(--bg-elevated)] py-2 shadow-lg"
+    >
+      {children}
+    </div>
   );
 }
 
@@ -100,7 +138,7 @@ export function SystemMenuBar({
               <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </button>
             {isOpen && (
-              <div className="absolute left-0 top-full min-w-56 rounded-b-md border border-t-0 apple-hairline bg-[var(--bg-elevated)] py-2 shadow-lg">
+              <MenuPanel>
                 {group.items.map((item) => {
                   const current = isNavActive(pathname, item.href);
                   return (
@@ -119,7 +157,7 @@ export function SystemMenuBar({
                     </Link>
                   );
                 })}
-              </div>
+              </MenuPanel>
             )}
           </div>
         );

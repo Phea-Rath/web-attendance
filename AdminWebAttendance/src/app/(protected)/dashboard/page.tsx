@@ -603,7 +603,7 @@ export default function DashboardPage() {
               {t("attentionRequired")}
             </h2>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Link
               href="/employees?tab=joins"
               className="flex items-center justify-between rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3.5 hover:bg-black/[0.06] dark:hover:bg-white/10"
@@ -617,20 +617,29 @@ export default function DashboardPage() {
               <StatusBadge label={t("review")} tone="orange" />
             </Link>
 
-            <Link
-              href="/requests"
-              className="flex items-center justify-between rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3.5 hover:bg-black/[0.06] dark:hover:bg-white/10"
-            >
-              <div>
-                <p className="text-xs font-medium text-[var(--text-secondary)]">
-                  {t("dashLeaveOtOoo")}
-                </p>
-                <p className="mt-0.5 text-xl font-bold tabular-nums text-[var(--text-primary)]">
-                  {pendingCounts.requests}
-                </p>
-              </div>
-              <StatusBadge label={t("review")} tone="blue" />
-            </Link>
+            {(
+              [
+                { type: "leave", label: t("leaveRequests"), tone: "blue" },
+                { type: "over_time", label: t("overtimeRequests"), tone: "gold" },
+                { type: "out_of_office", label: t("outOfOfficeShort"), tone: "navy" },
+              ] as const
+            ).map(({ type, label, tone }) => (
+              <Link
+                key={type}
+                href={`/requests?type=${type}`}
+                className="flex items-center justify-between rounded-2xl border apple-hairline bg-[var(--bg-subtle)] p-3.5 hover:bg-black/[0.06] dark:hover:bg-white/10"
+              >
+                <div>
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">
+                    {label}
+                  </p>
+                  <p className="mt-0.5 text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                    {pendingCounts.requestsByType[type]}
+                  </p>
+                </div>
+                <StatusBadge label={t("review")} tone={tone} />
+              </Link>
+            ))}
 
             <Link
               href="/missing-attendances"
